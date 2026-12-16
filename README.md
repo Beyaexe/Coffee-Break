@@ -1,75 +1,72 @@
-# React + TypeScript + Vite
+# Coffee Break ☕
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A ideia aqui é apresentar meu portfólio de uma forma um pouco diferente. Em vez de começar por uma lista de experiências e projetos, você chega a uma cafeteria. Dá para explorar o ambiente, pegar o caminho mais curto pelo **Menu** ou simplesmente clicar no que chamar sua atenção.
 
-Currently, two official plugins are available:
+O jornal na mesa leva à minha experiência profissional. O monitor, às minhas habilidades. Os cartões na parede levam aos projetos. E por aí vai.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Por enquanto, o foco é acertar a sensação de navegar pela cena, o visual e a performance em telas diferentes. O conteúdo definitivo do portfólio ainda vai entrar.
 
-## React Compiler
+## Como rodar
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Uso o Bun. Com o projeto aberto no terminal, rode
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+bun install
+bun run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Abra o endereço indicado pelo Vite. Se estiver na porta padrão, basta acessar [localhost:5173](http://localhost:5173). O navegador precisa de WebGL 2 e aceleração gráfica disponível.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Para conferir a versão de produção localmente
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+bun run lint
+bun run build
+bun run preview
 ```
+
+Para testar pelo celular, conecte o computador e o aparelho à mesma rede privada. Depois do build, rode `bun run preview --host 0.0.0.0` e abra no celular o endereço de rede que o Vite mostrar. Use apenas em uma rede de confiança e encerre o servidor com Ctrl+C quando terminar. O endereço localhost no celular aponta para o próprio aparelho.
+
+## Como explorar
+
+- Arraste para olhar ao redor. Use a roda do mouse ou a pinça para aproximar. Limitei o giro para manter a câmera de frente para a cafeteria.
+- Clique ou toque em um objeto. Se preferir, abra o **Menu** na parte inferior. A câmera vai até a lousa e você escolhe a seção.
+- A seta de voltar recupera a vista de onde você saiu. **Vista geral** recupera o enquadramento inicial.
+- Pelo teclado, use Tab, Enter e Esc. A câmera respeita a preferência de movimento reduzido do sistema.
+- Se a navegação estiver pesada, ative **Econômico** no menu. Ele reduz a resolução interna sem trocar as texturas.
+
+| Seção | Onde encontrar |
+| --- | --- |
+| Sobre mim | Cavalete na entrada |
+| Experiência | Jornal na mesa |
+| Formação | Diplomas na parede |
+| Habilidades | Monitor |
+| Idiomas | Livros empilhados na estante |
+| Projetos | Sete cartões do mesmo mural |
+| Contato | Caixa registradora |
+
+## Como foi feito
+
+Modelei a cafeteria no Blender. O ponto de partida foi um diorama com câmera ortográfica, iluminação quente e vários objetos que têm um motivo para estar ali. O desafio foi manter essa leitura no navegador sem precisar renderizar a cena o tempo todo.
+
+O projeto usa React, TypeScript, Three.js e Vite. O React cuida da interface e do ciclo de vida da cena. O Three.js controla a câmera, os materiais, as luzes e a seleção dos objetos. A cena é redesenhada quando há interação, transição ou mudança de tamanho.
+
+O arquivo [coffee-break.glb](public/models/coffee-break.glb) reúne as malhas e texturas, com Meshopt e WebP. Para ver a iluminação como foi pensada, rode o projeto completo. Abrir apenas o GLB em outro visualizador dá um resultado diferente.
+
+### Onde mexer
+
+Os arquivos da cena ficam em [src/components/Scene](src/components/Scene).
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| Experience.tsx | Montagem do canvas, carregamento e erros |
+| CoffeeBreak.tsx | Menu, seções e controles de navegação |
+| navigation.mjs | Limites, enquadramentos, transições e seleção por clique ou toque |
+| renderer.mjs e rig.json | Câmera inicial, luzes, sombras, materiais, reflexos e resolução |
+| coffee.mjs | Agrupamentos, instâncias e nível de detalhe |
+
+Ao trocar o modelo, preserve os nomes dos objetos interativos. Ao atualizar o Three.js, confira os materiais na mesma vista, porque parte do acabamento depende dos shaders da biblioteca.
+
+## O que quero observar nos testes
+
+A pessoa encontra o jornal sem ajuda? Consegue abrir os projetos e voltar sem se perder? Em uma tela menor, o menu cobre o que ela quer ver? Também quero conferir o tempo até a primeira interação, a precisão do toque e a estabilidade depois de alguns minutos em um celular real.

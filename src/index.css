@@ -1,21 +1,48 @@
-
 * {
   box-sizing: border-box;
 }
-
 html,
 body,
-#root {
+#root,
+.app {
   width: 100%;
   height: 100%;
   margin: 0;
 }
-
 body {
+  background: #151618;
+  color: #f8e6ce;
   overflow: hidden;
+  font:
+    15px system-ui,
+    sans-serif;
 }
-
 .app {
-  width: 100%;
-  height: 100%;
+  display: grid;
+  place-items: center;
+}
+canvas {
+  display: block;
+  width: min(100vw, 161.37dvh);
+  height: 100dvh;
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+button {
+  background: none;
+  color: inherit;
+  border: 0;
+  min-height: 44px;
+  cursor: pointer;
+  font: inherit;
+}
+button:focus-visible {
+  outline: 2px solid #efa976;
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
 }
