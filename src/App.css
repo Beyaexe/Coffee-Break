@@ -174,3 +174,39 @@ footer button[aria-pressed='true']::before {
     bottom: 10px;
   }
 }
+
+/* Em paisagem, manter as ações acessíveis e rolar apenas a lista se necessário. */
+@media (orientation: landscape) and (max-height: 529px) {
+  dialog {
+    width: min(94vw, 640px);
+    max-height: none;
+    margin-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(
+      100dvh - 16px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
+    );
+    padding: 4px 16px;
+  }
+  header,
+  footer {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+  }
+  nav {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (orientation: landscape) and (max-height: 529px) and (min-width: 600px) {
+  nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 10px;
+  }
+  nav span {
+    display: none;
+  }
+}

@@ -160,7 +160,18 @@ export function navigation({
     }
     motion = requestAnimationFrame(step)
   }
+  let beforeMenu = null
   function go(name) {
+    // Fechar o menu recupera a vista exata, inclusive após um deslocamento manual.
+    if (name === 'DailySpecials')
+      beforeMenu = { section: active, view: state() }
+    if (!name && active === 'DailySpecials' && beforeMenu) {
+      active = beforeMenu.section
+      select(active)
+      travel(beforeMenu.view)
+      beforeMenu = null
+      return
+    }
     if (!active && name && !motion) origin = state()
     active = name
     select(name)
@@ -198,9 +209,46 @@ export function navigation({
   }
   canvas.addEventListener('pointerdown', takeControl, capture)
   canvas.addEventListener('wheel', takeControl, capture)
+  // O acerto direto prevalece. Só testar a margem perto dos dois alvos pequenos.
+  const areas = items
+    .filter((o) => ['Experience', 'Projects'].includes(o.name))
+    .map((o) => ({ object: o, bounds: new T.Box3().setFromObject(o) }))
+
+  function nearby(x, y) {
+    const rect = canvas.getBoundingClientRect()
+    const projection = new T.Matrix4().multiplyMatrices(
+      c.projectionMatrix,
+      c.matrixWorldInverse,
+    )
+    for (const { object, bounds } of areas) {
+      const box = bounds.clone().applyMatrix4(projection)
+      const px = ((x - rect.left) / rect.width) * 2 - 1
+      const py = 1 - ((y - rect.top) / rect.height) * 2
+      const dx =
+        ((T.MathUtils.clamp(px, box.min.x, box.max.x) - px) * rect.width) / 2
+      const dy =
+        ((T.MathUtils.clamp(py, box.min.y, box.max.y) - py) * rect.height) / 2
+      if (Math.hypot(dx, dy) > 12) continue
+      // Confirmar visibilidade na cena real, sem selecionar através das paredes.
+      for (const [u, v] of [
+        [8, 0],
+        [-8, 0],
+        [0, 8],
+        [0, -8],
+        [7, 7],
+        [7, -7],
+        [-7, 7],
+        [-7, -7],
+      ]) {
+        if (pick(x + u, y + v) === object) return object
+      }
+    }
+  }
+  let completed = null
   let tap = null
   const listen = (type, fn) => canvas.addEventListener(type, fn, { signal })
   listen('pointerdown', (e) => {
+    completed = null
     tap =
       !motion &&
       e.isPrimary &&
@@ -228,7 +276,16 @@ export function navigation({
       Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6
     )
       return
-    const item = pick(e.clientX, e.clientY)
+    completed = e
+  })
+  // Esperar o clique do próprio gesto antes de abrir o diálogo.
+  listen('click', () => {
+    const e = completed
+    completed = null
+    if (!e) return
+    const item =
+      pick(e.clientX, e.clientY) ??
+      (e.pointerType === 'touch' ? nearby(e.clientX, e.clientY) : null)
     if (item) go(item.name)
   })
   function resize() {

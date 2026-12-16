@@ -34,7 +34,7 @@ Para testar pelo celular, conecte o computador e o aparelho à mesma rede privad
 - Aponte para o detalhe que quer explorar e use a roda do mouse. No celular, faça a pinça sobre ele. O zoom vai de 0,3× a 80×.
 - Você pode interromper uma aproximação com um gesto e explorar livremente. Se perder a cena, abra **Menu → Vista geral**.
 - Clique ou toque em um objeto. Se preferir, abra o **Menu** na parte inferior. A câmera vai até a lousa e você escolhe a seção.
-- A seta de voltar recupera a vista de onde você saiu. **Vista geral** recupera o enquadramento inicial.
+- Fechar o Menu sem escolher outra seção mantém o enquadramento anterior. A seta de voltar recupera a vista de onde você saiu. **Vista geral** recupera o enquadramento inicial.
 - Pelo teclado, use Tab, Enter e Esc. A câmera respeita a preferência de movimento reduzido do sistema.
 - Se a navegação estiver pesada, ative **Econômico** no menu. Ele reduz a resolução interna sem trocar as texturas.
 
