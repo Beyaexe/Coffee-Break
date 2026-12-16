@@ -2,7 +2,35 @@ import * as T from 'three'
 
 // Preserve the exact post-tonemapping canvas. Only rebuild after a camera or
 // scene change. WebGL2 depth texture avoids CPU readback and per-petal raycasts.
-export function createBackdrop(renderer, scene, camera) {
+export function createBackdrop(renderer, scene, camera, foliage) {
+  // Layer 1 draws the moving meshes with the same lights as the full scene.
+  const moving = 1
+  scene.traverse(o => { if (o.isLight) o.layers.enable(moving) })
+  for (const mesh of foliage) mesh.layers.enable(moving)
+  const halos = scene.children.filter(o => o.isSprite)
+  const projected = new T.Box3(), center = new T.Vector3(), view = new T.Matrix4()
+  const area = new T.Box3().setFromObject(foliage[0]).expandByScalar(.03)
+
+  // Composite only overlapping halos after the leaves so the lamp keeps its glow.
+  function separateHalos() {
+    camera.updateMatrixWorld()
+    view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    projected.copy(area).applyMatrix4(view)
+    for (const halo of halos) {
+      halo.layers.disable(moving)
+      // From behind, glazing and the wall must composite over the glow.
+      if (!halo.visible || camera.matrixWorld.elements[10] <= 0) continue
+      halo.getWorldPosition(center).applyMatrix4(view)
+      const dx = halo.scale.x * camera.projectionMatrix.elements[0] / 2
+      const dy = halo.scale.y * camera.projectionMatrix.elements[5] / 2
+      if (center.z <= projected.max.z &&
+          center.x + dx >= projected.min.x && center.x - dx <= projected.max.x &&
+          center.y + dy >= projected.min.y && center.y - dy <= projected.max.y) {
+        halo.layers.enable(moving)
+        halo.visible = false
+      }
+    }
+  }
   const depthOnly = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
     uniforms: { image: { value: null }, depth: { value: null } },
@@ -40,12 +68,15 @@ export function createBackdrop(renderer, scene, camera) {
       quad.material.uniforms.depth.value = target.depthTexture
     }
     const hidden = []
+    const petalsVisible = mesh.visible
     mesh.visible = false
+    for (const part of foliage) part.visible = false
+    separateHalos()
     try {
       renderer.render(scene, camera)
       renderer.copyFramebufferToTexture(image)
       scene.traverseVisible(o => {
-        if (o.isMesh && o.material.depthWrite === false) hidden.push(o)
+        if (o.isSprite || (o.isMesh && o.material.depthWrite === false)) hidden.push(o)
       })
       for (const o of hidden) o.visible = false
       scene.overrideMaterial = depthOnly
@@ -56,7 +87,9 @@ export function createBackdrop(renderer, scene, camera) {
       renderer.setRenderTarget(null)
       scene.overrideMaterial = null
       for (const o of hidden) o.visible = true
-      mesh.visible = true
+      for (const part of foliage) part.visible = true
+      mesh.visible = petalsVisible
+      for (const halo of halos) if (halo.layers.isEnabled(moving)) halo.visible = true
     }
   }
 
@@ -67,8 +100,18 @@ export function createBackdrop(renderer, scene, camera) {
       if (!valid) capture(mesh)
       renderer.render(quad, camera)
       renderer.autoClear = false
-      try { renderer.render(mesh, camera) }
-      finally { renderer.autoClear = true }
+      const mask = camera.layers.mask
+      const background = scene.background
+      try {
+        mesh.layers.enable(moving)
+        camera.layers.set(moving)
+        scene.background = null
+        renderer.render(scene, camera)
+      } finally {
+        scene.background = background
+        camera.layers.mask = mask
+        renderer.autoClear = true
+      }
     },
     dispose() {
       release()
@@ -78,3 +121,4 @@ export function createBackdrop(renderer, scene, camera) {
     },
   }
 }
+

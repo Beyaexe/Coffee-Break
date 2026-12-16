@@ -6,6 +6,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { prepare } from './coffee.mjs'
 import rig from './rig.json'
 import { navigation } from './navigation.mjs'
+import { createIvy } from './ivy.mjs'
 import { createBackdrop } from './backdrop.mjs'
 import { installPetals } from './petals.mjs'
 
@@ -706,16 +707,17 @@ void main(){
     filter.dispose()
     quad.traverse((o) => o.geometry?.dispose())
   })
-  const backdrop = createBackdrop(r, scene, c)
+  const ivy = createIvy(root, c)
+  const backdrop = createBackdrop(r, scene, c, ivy.meshes)
   cleanup.push(backdrop.dispose)
   let petals
   function draw(ambientOnly = false) {
-    if (ambientOnly && petals?.mesh.visible && !eco) {
+    if (ambientOnly && petals && !eco && (petals.mesh.visible || ivy.bend.lengthSq() > 0)) {
       r.info.reset()
       backdrop.draw(petals.mesh)
       return
     }
-    if (!petals?.mesh.visible) backdrop.release()
+    if (eco || (!petals?.mesh.visible && !ivy.bend.lengthSq())) backdrop.release()
     else backdrop.invalidate()
     batch.detail((r.domElement.width * c.zoom) / (c.right - c.left))
     orientLamps()
@@ -760,5 +762,6 @@ void main(){
   })
   cleanup.push(controls.dispose)
   petals = installPetals(scene, c, controls, signal)
+  controls.ambient(ivy)
   return controls
 }

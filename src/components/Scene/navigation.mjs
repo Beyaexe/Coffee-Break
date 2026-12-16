@@ -282,6 +282,7 @@ export function navigation({
   return {
     go,
     burst: motion.burst,
+    ambient: motion.ambient,
     invalidate,
     economy(value) {
       motion.economy(value)

@@ -1,4 +1,9 @@
 type Travel = (elapsedMs: number) => boolean
+type Ambient = {
+  visible: () => boolean
+  advance: (dt: number) => void
+  reset: () => void
+}
 type Burst = {
   durationMs: number
   visible: () => boolean
@@ -10,6 +15,8 @@ type Burst = {
 export function createMotion(draw: (ambientOnly: boolean) => void, signal: AbortSignal) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const bursts = new Map<Burst, number>()
+  let ambient: Ambient | undefined
+  let playing = false
   let pending: number | undefined
   let previous: number | undefined
   let travel: Travel | undefined
@@ -20,7 +27,7 @@ export function createMotion(draw: (ambientOnly: boolean) => void, signal: Abort
 
   function schedule() {
     if (signal.aborted || document.hidden || pending !== undefined) return
-    if (dirty || travel || bursts.size) pending = requestAnimationFrame(tick)
+    if (dirty || travel || bursts.size || playing) pending = requestAnimationFrame(tick)
     else previous = undefined
   }
 
@@ -38,7 +45,12 @@ export function createMotion(draw: (ambientOnly: boolean) => void, signal: Abort
       dirty = true
     }
     const ambientOnly = !dirty
-    if (bursts.size) {
+    if (dirty && ambient) {
+      const enabled = !eco && !reduced.matches && ambient.visible()
+      if (playing && !enabled) ambient.reset()
+      playing = enabled
+    }
+    if (bursts.size || playing) {
       ambientDelta += dt
       // Cap ambient updates independently of camera input.
       const due = ambientDelta >= 1000 / 24
@@ -60,6 +72,10 @@ export function createMotion(draw: (ambientOnly: boolean) => void, signal: Abort
             dirty = true
           }
         }
+        if (due && playing) {
+          ambient?.advance(ambientDelta / 1000)
+          dirty = true
+        }
         if (due) ambientDelta = 0
       }
     }
@@ -77,6 +93,7 @@ export function createMotion(draw: (ambientOnly: boolean) => void, signal: Abort
   }
 
   function syncPreferences() {
+    if (ambient) invalidate()
     if ((!eco && !reduced.matches) || !bursts.size) return
     for (const effect of bursts.keys()) effect.sample(0)
     bursts.clear()
@@ -92,6 +109,10 @@ export function createMotion(draw: (ambientOnly: boolean) => void, signal: Abort
 
   return {
     invalidate,
+    ambient(effect: Ambient) {
+      ambient = effect
+      invalidate()
+    },
     get traveling() { return Boolean(travel) },
     move(step?: Travel) {
       travel = step
