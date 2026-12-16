@@ -9,13 +9,12 @@ export function createBackdrop(renderer, scene, camera, foliage) {
   for (const mesh of foliage) mesh.layers.enable(moving)
   const halos = scene.children.filter(o => o.isSprite)
   const projected = new T.Box3(), center = new T.Vector3(), view = new T.Matrix4()
-  const area = new T.Box3().setFromObject(foliage[0]).expandByScalar(.03)
+  const areas = foliage.map(mesh => new T.Box3().setFromObject(mesh).expandByScalar(.03))
 
   // Composite only overlapping halos after the leaves so the lamp keeps its glow.
   function separateHalos() {
     camera.updateMatrixWorld()
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-    projected.copy(area).applyMatrix4(view)
     for (const halo of halos) {
       halo.layers.disable(moving)
       // From behind, glazing and the wall must composite over the glow.
@@ -23,9 +22,13 @@ export function createBackdrop(renderer, scene, camera, foliage) {
       halo.getWorldPosition(center).applyMatrix4(view)
       const dx = halo.scale.x * camera.projectionMatrix.elements[0] / 2
       const dy = halo.scale.y * camera.projectionMatrix.elements[5] / 2
-      if (center.z <= projected.max.z &&
+      if (areas.some((area, index) => {
+        if (!foliage[index].layers.isEnabled(moving)) return false
+        projected.copy(area).applyMatrix4(view)
+        return center.z <= projected.max.z &&
           center.x + dx >= projected.min.x && center.x - dx <= projected.max.x &&
-          center.y + dy >= projected.min.y && center.y - dy <= projected.max.y) {
+          center.y + dy >= projected.min.y && center.y - dy <= projected.max.y
+      })) {
         halo.layers.enable(moving)
         halo.visible = false
       }
@@ -70,7 +73,7 @@ export function createBackdrop(renderer, scene, camera, foliage) {
     const hidden = []
     const petalsVisible = mesh.visible
     mesh.visible = false
-    for (const part of foliage) part.visible = false
+    for (const part of foliage) if (part.layers.isEnabled(moving)) part.visible = false
     separateHalos()
     try {
       renderer.render(scene, camera)
