@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { createMotion } from './motion.ts'
 
 // Azimute, elevação em graus e zoom dos enquadramentos do menu.
 const shots = {
@@ -79,17 +80,9 @@ export function navigation({
   })
   const home = state()
   let origin = home,
-    active = null,
-    motion = 0,
-    repaint = 0
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  function invalidate() {
-    if (!motion && !repaint)
-      repaint = requestAnimationFrame(() => {
-        repaint = 0
-        draw()
-      })
-  }
+    active = null
+  const motion = createMotion(draw, signal)
+  const { invalidate } = motion
   function destination(name) {
     const [yaw, elevation, zoom] = shots[name]
     const angle = new T.Spherical(
@@ -119,21 +112,14 @@ export function navigation({
     return { angle, focus, zoom: factor }
   }
   function travel(to, instant = false) {
-    cancelAnimationFrame(motion)
-    cancelAnimationFrame(repaint)
-    repaint = 0
     const from = state()
     // Escolher o caminho curto mesmo ao sair do verso da cena.
     const delta = to.angle.theta - from.angle.theta
     const endYaw =
       from.angle.theta + Math.atan2(Math.sin(delta), Math.cos(delta))
     ctl.enabled = false
-    const start = performance.now()
-    const step = (time) => {
-      const u =
-        instant || reduced.matches
-          ? 1
-          : T.MathUtils.clamp((time - start) / 920, 0, 1)
+    motion.move((elapsed) => {
+      const u = instant ? 1 : T.MathUtils.clamp(elapsed / 920, 0, 1)
       const t = u * u * u * (10 - 15 * u + 6 * u * u)
       const lerp = (a, b) => T.MathUtils.lerp(a, b, t)
       ctl.target.lerpVectors(from.focus, to.focus, t)
@@ -150,15 +136,12 @@ export function navigation({
       )
       c.lookAt(ctl.target)
       c.updateProjectionMatrix()
-      draw()
-      if (u < 1) motion = requestAnimationFrame(step)
-      else {
+      if (u === 1) {
         ctl.update()
-        motion = 0
         ctl.enabled = active !== 'DailySpecials'
       }
-    }
-    motion = requestAnimationFrame(step)
+      return u < 1
+    })
   }
   let beforeMenu = null
   function go(name) {
@@ -172,7 +155,7 @@ export function navigation({
       beforeMenu = null
       return
     }
-    if (!active && name && !motion) origin = state()
+    if (!active && name && !motion.traveling) origin = state()
     active = name
     select(name)
     travel(name ? destination(name) : origin)
@@ -201,9 +184,8 @@ export function navigation({
   }
   // Um gesto assume o controle da câmera mesmo durante uma transição.
   function takeControl() {
-    if (!motion || active === 'DailySpecials') return
-    cancelAnimationFrame(motion)
-    motion = 0
+    if (!motion.traveling || active === 'DailySpecials') return
+    motion.move()
     ctl.enabled = true
     ctl.update()
   }
@@ -250,7 +232,7 @@ export function navigation({
   listen('pointerdown', (e) => {
     completed = null
     tap =
-      !motion &&
+      !motion.traveling &&
       e.isPrimary &&
       e.button === 0 &&
       !e.shiftKey &&
@@ -272,7 +254,7 @@ export function navigation({
     if (
       !start ||
       start.pointerId !== e.pointerId ||
-      motion ||
+      motion.traveling ||
       Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6
     )
       return
@@ -299,7 +281,10 @@ export function navigation({
   ctl.addEventListener('change', invalidate)
   return {
     go,
+    burst: motion.burst,
+    invalidate,
     economy(value) {
+      motion.economy(value)
       setEco(value)
       fitStage()
       invalidate()
@@ -313,8 +298,6 @@ export function navigation({
     dispose() {
       observer.disconnect()
       ctl.removeEventListener('change', invalidate)
-      cancelAnimationFrame(motion)
-      cancelAnimationFrame(repaint)
     },
   }
 }

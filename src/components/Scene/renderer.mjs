@@ -6,6 +6,8 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { prepare } from './coffee.mjs'
 import rig from './rig.json'
 import { navigation } from './navigation.mjs'
+import { createBackdrop } from './backdrop.mjs'
+import { installPetals } from './petals.mjs'
 
 // Um renderizador por canvas. O cancelamento libera os recursos ao desmontar a cena.
 export async function mountCafe(canvas, status, select, signal) {
@@ -339,10 +341,18 @@ void main(){
     bounce = { value: 0 }
   const fillCode =
     'vec3 wp=((vec4(geometryPosition,1.)-viewMatrix[3])*viewMatrix).xyz;\nfloat edgeX=smoothstep(2.34,3.52,abs(wp.x+.15));\nfloat edgeFront=smoothstep(1.33,2.83,wp.z);\nfloat side=max(edgeX*.86,edgeFront*smoothstep(-.66,1.,wp.x));\nfloat interior=1.-uFall*side;\nfloat occlusion=1.;\nif(uGround>.5 && wp.y<.07 && wp.y>-.008){\n vec2 contact=texture2D(uContact,wp.xz*.125+.5).rg;\n occlusion=1.-min(.97,contact.x*uOcc+contact.y*uWide*(uGround>1.5?uRug:1.))*(1.-smoothstep(.02,.07,wp.y));\n}\nvec3 tint=mix(vec3(1.),vec3(.68,.65,1.04),side*uFall);\nreflectedLight.indirectDiffuse*=tint*interior;\nreflectedLight.indirectSpecular*=mix(vec3(1.),tint*interior,.8);\nvec3 delta=wp-vec3(.564,.726,1.938);\nfloat lamp=1./(1.+dot(delta,delta)*8.);\ndelta=wp-vec3(-3.279,.205,-.906);\nlamp+=1./(1.+dot(delta,delta)*9.);\ndelta=wp-vec3(2.718,.933,-2.471);\nlamp+=.7/(1.+dot(delta,delta)*10.);\nfloat back=smoothstep(.45,2.8,-wp.z)*smoothstep(.2,1.15,wp.y);\nreflectedLight.indirectDiffuse+=material.diffuseColor*uBounce*(vec3(.34,.099,.027)*lamp+vec3(.09,.028,.012)*back);\nvec3 shelfDist=(wp-vec3(2.78,1.51,1.79))*vec3(2.9,1.15,1.48);reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(.39,.214,.11)*uShelves*exp(-dot(shelfDist,shelfDist));reflectedLight.indirectDiffuse*=occlusion;\nreflectedLight.indirectSpecular*=mix(1.,occlusion,.75);\r\n'
+  // Preservar o laço das luzes de área no GLSL em vez de repetir seu corpo.
+  // Se o trecho do Three.js mudar, manter o código original da biblioteca.
+  const lightChunk = T.ShaderChunk.lights_fragment_begin.replace(
+    /#pragma unroll_loop_start\s*(for \( int i = 0; i < NUM_RECT_AREA_LIGHTS; i \+\+ \) \{[^{}]*\})\s*#pragma unroll_loop_end/,
+    '$1',
+  )
+
   for (const mat of mats) {
     const prev = mat.onBeforeCompile
     mat.onBeforeCompile = function (s, ...args) {
       prev.call(this, s, ...args)
+      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', lightChunk)
       Object.assign(s.uniforms, {
         uShelves: shelfFill,
         uRug: rugFill,
@@ -696,7 +706,17 @@ void main(){
     filter.dispose()
     quad.traverse((o) => o.geometry?.dispose())
   })
-  function draw() {
+  const backdrop = createBackdrop(r, scene, c)
+  cleanup.push(backdrop.dispose)
+  let petals
+  function draw(ambientOnly = false) {
+    if (ambientOnly && petals?.mesh.visible && !eco) {
+      r.info.reset()
+      backdrop.draw(petals.mesh)
+      return
+    }
+    if (!petals?.mesh.visible) backdrop.release()
+    else backdrop.invalidate()
     batch.detail((r.domElement.width * c.zoom) / (c.right - c.left))
     orientLamps()
     r.info.reset()
@@ -735,8 +755,10 @@ void main(){
     signal,
     setEco: (value) => {
       eco = value
+      petals.economy(value)
     },
   })
   cleanup.push(controls.dispose)
+  petals = installPetals(scene, c, controls, signal)
   return controls
 }
