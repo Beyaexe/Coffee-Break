@@ -6,6 +6,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { prepare } from './coffee.mjs'
 import rig from './rig.json'
 import { navigation } from './navigation.mjs'
+import { withSakura } from './sakura.mjs'
 import { createFoliage } from './foliage.mjs'
 import { createBackdrop } from './backdrop.mjs'
 import { installPetals } from './petals.mjs'
@@ -707,7 +708,7 @@ void main(){
     filter.dispose()
     quad.traverse((o) => o.geometry?.dispose())
   })
-  const foliage = createFoliage(root, c, canvas)
+  const foliage = withSakura(createFoliage(root, c, canvas), root, c)
   const backdrop = createBackdrop(r, scene, c, foliage.meshes)
   cleanup.push(backdrop.dispose)
   let petals
