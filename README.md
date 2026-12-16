@@ -1,6 +1,6 @@
 # Coffee Break ☕
 
-A ideia aqui é apresentar meu portfólio de uma forma um pouco diferente. Em vez de começar por uma lista de experiências e projetos, você chega a uma cafeteria. Dá para explorar o ambiente, pegar o caminho mais curto pelo **Menu** ou simplesmente clicar no que chamar sua atenção.
+A ideia aqui é apresentar meu portfólio de uma forma um pouco diferente. Em vez de começar por uma lista de experiências e projetos, você chega a uma cafeteria. Uma visão particular minha do que seria um espaço aconchegante como cafeteria. Dá para explorar o ambiente, pegar o caminho mais curto pelo **Menu** ou simplesmente clicar no que chamar sua atenção.
 
 O jornal na mesa leva à minha experiência profissional. O monitor, às minhas habilidades. Os cartões na parede levam aos projetos. E por aí vai.
 
@@ -29,7 +29,10 @@ Para testar pelo celular, conecte o computador e o aparelho à mesma rede privad
 
 ## Como explorar
 
-- Arraste para olhar ao redor. Use a roda do mouse ou a pinça para aproximar. Limitei o giro para manter a câmera de frente para a cafeteria.
+- Arraste com o botão esquerdo para girar ao redor da cena. No celular, use um dedo.
+- Arraste com o botão direito ou com Shift e o botão esquerdo para deslocar a câmera. No celular, deslize dois dedos juntos.
+- Aponte para o detalhe que quer explorar e use a roda do mouse. No celular, faça a pinça sobre ele. O zoom vai de 0,3× a 80×.
+- Você pode interromper uma aproximação com um gesto e explorar livremente. Se perder a cena, abra **Menu → Vista geral**.
 - Clique ou toque em um objeto. Se preferir, abra o **Menu** na parte inferior. A câmera vai até a lousa e você escolhe a seção.
 - A seta de voltar recupera a vista de onde você saiu. **Vista geral** recupera o enquadramento inicial.
 - Pelo teclado, use Tab, Enter e Esc. A câmera respeita a preferência de movimento reduzido do sistema.

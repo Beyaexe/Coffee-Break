@@ -53,7 +53,7 @@ export function prepare(root) {
       ].includes(o.parent.name)
     )
       return
-    // Keep distinct UV sets and vertex layouts intact when batching.
+    // Agrupar apenas malhas com os mesmos atributos e canais UV.
     const layout = Object.entries(o.geometry.attributes)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([name, attr]) => [

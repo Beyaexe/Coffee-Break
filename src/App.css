@@ -170,12 +170,6 @@ footer button[aria-pressed='true']::before {
   }
 }
 @media (min-aspect-ratio: 3/2) and (min-height: 600px) {
-  @media (prefers-reduced-motion: no-preference) {
-    canvas { transition: transform 500ms ease; }
-  }
-  .app:has(.dock:not([hidden]):not(:has(strong))) canvas {
-    transform: translateY(-2.7dvh);
-  }
   .dock {
     bottom: 10px;
   }

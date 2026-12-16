@@ -1,6 +1,6 @@
 import * as T from 'three'
 
-// Azimuth, elevation (degrees) and orthographic zoom. Keep the open sides in view.
+// Azimute, elevação em graus e zoom dos enquadramentos do menu.
 const shots = {
   DailySpecials: [-12, 11, 2.9],
   About: [-24, 14, 4.6],
@@ -25,13 +25,34 @@ export function navigation({
   setEco,
 }) {
   const rad = T.MathUtils.degToRad
-  ctl.minAzimuthAngle = rad(-78)
-  ctl.maxAzimuthAngle = rad(-4)
-  ctl.minPolarAngle = rad(28)
-  ctl.maxPolarAngle = rad(82)
-  ctl.enablePan = false
-  ctl.minZoom = 0.85
-  ctl.maxZoom = 9
+  // Para restaurar a órbita frontal, descomente os quatro limites abaixo.
+  // ctl.minAzimuthAngle = rad(-78)
+  // ctl.maxAzimuthAngle = rad(-4)
+  // ctl.minPolarAngle = rad(28)
+  // ctl.maxPolarAngle = rad(82)
+  ctl.enablePan = true
+  ctl.screenSpacePanning = true
+  ctl.zoomToCursor = true
+  ctl.minZoom = 0.3
+  ctl.maxZoom = 80
+  ctl.rotateSpeed = 1.22
+  ctl.zoomSpeed = 3
+  // A pinça já mede uma razão de distâncias e exige menos aceleração.
+  const capture = { capture: true, signal }
+  canvas.addEventListener(
+    'wheel',
+    () => {
+      ctl.zoomSpeed = 3
+    },
+    capture,
+  )
+  canvas.addEventListener(
+    'pointerdown',
+    (event) => {
+      ctl.zoomSpeed = event.pointerType === 'touch' ? 1.25 : 3
+    },
+    capture,
+  )
   ctl.enabled = true
   const items = [...batch.targets, root.getObjectByName('DailySpecials')]
   const centers = new Map(
@@ -40,7 +61,7 @@ export function navigation({
       new T.Box3().setFromObject(obj).getCenter(new T.Vector3()),
     ]),
   )
-  // Frame the named spines, leaving the whole bookcase selectable.
+  // Enquadrar as lombadas dos idiomas e manter a estante selecionável.
   const spines = items
     .find((item) => item.name === 'Languages')
     .children.filter((child) => child.name.startsWith('Languages_Stack'))
@@ -87,7 +108,10 @@ export function navigation({
     )
     const up = new T.Vector3().setFromSpherical(angle).normalize().cross(right)
     if (menu && !mobile)
-      focus.addScaledVector(right, ((c.right - c.left) * 0.15) / factor)
+      focus.addScaledVector(
+        right,
+        (Math.min(c.right - c.left, (c.top - c.bottom) * 1.65) * 0.15) / factor,
+      )
     focus.addScaledVector(
       up,
       (-(c.top - c.bottom) * (menu && mobile ? 0.18 : 0.055)) / factor,
@@ -99,6 +123,10 @@ export function navigation({
     cancelAnimationFrame(repaint)
     repaint = 0
     const from = state()
+    // Escolher o caminho curto mesmo ao sair do verso da cena.
+    const delta = to.angle.theta - from.angle.theta
+    const endYaw =
+      from.angle.theta + Math.atan2(Math.sin(delta), Math.cos(delta))
     ctl.enabled = false
     const start = performance.now()
     const step = (time) => {
@@ -113,7 +141,7 @@ export function navigation({
         .setFromSphericalCoords(
           home.angle.radius,
           lerp(from.angle.phi, to.angle.phi),
-          lerp(from.angle.theta, to.angle.theta),
+          lerp(from.angle.theta, endYaw),
         )
         .add(ctl.target)
       c.zoom = Math.exp(
@@ -160,10 +188,28 @@ export function navigation({
       if (!object.material.transparent || object.material.opacity > 0.55) return
     }
   }
+  // Um gesto assume o controle da câmera mesmo durante uma transição.
+  function takeControl() {
+    if (!motion || active === 'DailySpecials') return
+    cancelAnimationFrame(motion)
+    motion = 0
+    ctl.enabled = true
+    ctl.update()
+  }
+  canvas.addEventListener('pointerdown', takeControl, capture)
+  canvas.addEventListener('wheel', takeControl, capture)
   let tap = null
   const listen = (type, fn) => canvas.addEventListener(type, fn, { signal })
   listen('pointerdown', (e) => {
-    tap = !motion && e.isPrimary && e.button === 0 ? e : null
+    tap =
+      !motion &&
+      e.isPrimary &&
+      e.button === 0 &&
+      !e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey
+        ? e
+        : null
   })
   listen('pointermove', (e) => {
     if (tap && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 6)
@@ -187,7 +233,7 @@ export function navigation({
   })
   function resize() {
     fitStage()
-    if (active) travel(destination(active), true)
+    if (active === 'DailySpecials') travel(destination(active), true)
     else invalidate()
   }
   const observer = new ResizeObserver(resize)

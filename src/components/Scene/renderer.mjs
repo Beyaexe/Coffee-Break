@@ -7,7 +7,7 @@ import { prepare } from './coffee.mjs'
 import rig from './rig.json'
 import { navigation } from './navigation.mjs'
 
-// One renderer per mounted canvas. Abort stops pending work on route change or hot reload.
+// Um renderizador por canvas. O cancelamento libera os recursos ao desmontar a cena.
 export async function mountCafe(canvas, status, select, signal) {
   if (!canvas.getContext('webgl2', { antialias: true }))
     throw Error('Ative o WebGL 2 para visitar a cafeteria.')
@@ -78,18 +78,22 @@ export async function mountCafe(canvas, status, select, signal) {
     const scale = Math.min(
       devicePixelRatio,
       compact ? 2 : 3,
-      limit / width,
+      limit / Math.min(width, (height * 1320) / 818),
       Math.sqrt(pixels / (width * height)),
     )
     const rw = Math.max(1, Math.round(width * scale)),
       rh = Math.max(1, Math.round(height * scale))
     if (canvas.width !== rw || canvas.height !== rh) r.setSize(rw, rh, false)
-    c.top = (w * rh) / rw
+    // Em telas largas, ampliar o campo lateral sem cortar o topo ou a base.
+    const aspect = width / height
+    c.top = Math.max(w / aspect, h * 1.08)
+    c.right = c.top * aspect
+    c.left = -c.right
     c.bottom = -c.top
     c.updateProjectionMatrix()
   }
   fitStage()
-  // Approved materials, indirect lighting, contact map and glass from Web 07.8 R2.
+  // Materiais, iluminação indireta, mapa de contato e vidros aprovados na Web 07.8 R2.
   const mats = new Set()
   root.traverse((o) => {
     if (o.material) mats.add(o.material)
@@ -693,7 +697,7 @@ void main(){
     quad.traverse((o) => o.geometry?.dispose())
   })
   function draw() {
-    batch.detail((r.domElement.width * c.zoom) / rig.width)
+    batch.detail((r.domElement.width * c.zoom) / (c.right - c.left))
     orientLamps()
     r.info.reset()
     r.render(scene, c)
