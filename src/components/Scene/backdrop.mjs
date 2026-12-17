@@ -1,8 +1,8 @@
 import * as T from 'three'
 
-// Preserve the exact post-tonemapping canvas. Only rebuild after a camera or
+// Cache both light conditions after tone mapping. Only rebuild after a camera or
 // scene change. WebGL2 depth texture avoids CPU readback and per-petal raycasts.
-export function createBackdrop(renderer, scene, camera, foliage) {
+export function createBackdrop(renderer, scene, camera, foliage, daylight) {
   // Layer 1 draws the moving meshes with the same lights as the full scene.
   const moving = 1
   scene.traverse(o => { if (o.isLight) o.layers.enable(moving) })
@@ -36,23 +36,28 @@ export function createBackdrop(renderer, scene, camera, foliage) {
   }
   const depthOnly = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-    uniforms: { image: { value: null }, depth: { value: null } },
+    uniforms: { sunlight: daylight.amount, lit: { value: null }, image: { value: null }, depth: { value: null } },
     depthFunc: T.AlwaysDepth,
     vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `
-      uniform sampler2D image, depth;
+      uniform sampler2D image, depth, lit;
+      uniform float sunlight;
       void main(){
         ivec2 p = ivec2(gl_FragCoord.xy);
-        gl_FragColor = texelFetch(image,p,0);
+        vec4 a = texelFetch(image,p,0), b = texelFetch(lit,p,0);
+        gl_FragColor = sqrt(mix(a*a,b*b,sunlight));
         gl_FragDepth = texelFetch(depth,p,0).r;
       }`,
   }))
   quad.frustumCulled = false
-  let image, target, valid = false
+  let image, lit, target, valid = false
 
   function release() {
     valid = false
     image?.dispose()
+    lit?.dispose()
+    lit = undefined
+    quad.material.uniforms.lit.value = null
     target?.dispose()
     image = target = undefined
     quad.material.uniforms.image.value = quad.material.uniforms.depth.value = null
@@ -62,6 +67,8 @@ export function createBackdrop(renderer, scene, camera, foliage) {
     const { width, height } = renderer.domElement
     if (!target || target.width !== width || target.height !== height) {
       release()
+      lit = new T.FramebufferTexture(width, height)
+      quad.material.uniforms.lit.value = lit
       image = new T.FramebufferTexture(width, height)
       target = new T.WebGLRenderTarget(width, height, {
         depthTexture: new T.DepthTexture(width, height),
@@ -75,9 +82,14 @@ export function createBackdrop(renderer, scene, camera, foliage) {
     mesh.visible = false
     for (const part of foliage) if (part.layers.isEnabled(moving)) part.visible = false
     separateHalos()
+    const current = daylight.amount.value
     try {
+      daylight.set(0)
       renderer.render(scene, camera)
       renderer.copyFramebufferToTexture(image)
+      daylight.set(1)
+      renderer.render(scene, camera)
+      renderer.copyFramebufferToTexture(lit)
       scene.traverseVisible(o => {
         if (o.isSprite || (o.isMesh && o.material.depthWrite === false)) hidden.push(o)
       })
@@ -87,6 +99,7 @@ export function createBackdrop(renderer, scene, camera, foliage) {
       renderer.render(scene, camera)
       valid = true
     } finally {
+      daylight.set(current)
       renderer.setRenderTarget(null)
       scene.overrideMaterial = null
       for (const o of hidden) o.visible = true

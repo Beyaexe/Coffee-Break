@@ -6,6 +6,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { prepare } from './coffee.mjs'
 import rig from './rig.json'
 import { navigation } from './navigation.mjs'
+import { createWindowLight, windowFill } from './windowLight.mjs'
 import { withSakura } from './sakura.mjs'
 import { createFoliage } from './foliage.mjs'
 import { createBackdrop } from './backdrop.mjs'
@@ -355,7 +356,7 @@ void main(){
     mat.onBeforeCompile = function (s, ...args) {
       prev.call(this, s, ...args)
       s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', lightChunk)
-      Object.assign(s.uniforms, {
+      Object.assign(s.uniforms, daylight.uniforms, {
         uShelves: shelfFill,
         uRug: rugFill,
         uGround: {
@@ -368,10 +369,10 @@ void main(){
         uBounce: bounce,
       })
       s.fragmentShader =
-        'uniform sampler2D uContact;uniform float uShelves,uRug,uGround,uOcc,uWide,uFall,uBounce;\n' +
+        'uniform highp sampler3D windowLight;uniform vec3 windowTint;uniform sampler2D uContact;uniform float uShelves,uRug,uGround,uOcc,uWide,uFall,uBounce;\n' +
         s.fragmentShader.replace(
           '#include <aomap_fragment>',
-          '#include <aomap_fragment>\n' + fillCode,
+          '#include <aomap_fragment>\n' + fillCode + windowFill,
         )
       s.uniforms.uGrade = rgb
       s.uniforms.uAlbedo = albedo
@@ -708,8 +709,11 @@ void main(){
     filter.dispose()
     quad.traverse((o) => o.geometry?.dispose())
   })
-  const foliage = withSakura(createFoliage(root, c, canvas), root, c)
-  const backdrop = createBackdrop(r, scene, c, foliage.meshes)
+  const daylight = createWindowLight(scene, c)
+  cleanup.push(daylight.dispose)
+  const plants = withSakura(createFoliage(root, c, canvas), root, c)
+  const foliage = daylight.wrap(plants, () => controls.invalidate())
+  const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight)
   cleanup.push(backdrop.dispose)
   let petals
   function draw(ambientOnly = false) {
@@ -764,5 +768,5 @@ void main(){
   cleanup.push(controls.dispose)
   petals = installPetals(scene, c, controls, signal)
   controls.ambient(foliage)
-  return controls
+  return Object.assign(controls, { changeLightProfile: foliage.changeProfile })
 }

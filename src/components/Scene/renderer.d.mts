@@ -1,4 +1,16 @@
+export interface WindowProfile {
+  sky: [number, number, number]
+  clearSky: [number, number, number]
+  beam: [number, number, number]
+  diffuse: number
+  clearDiffuse: number
+  power: number
+  seconds: number
+  floor: number
+  peak: number
+}
 export interface Cafe {
+  changeLightProfile(profile: WindowProfile): void
   go(name: string | null): void
   overview(): void
   economy(value: boolean): void
