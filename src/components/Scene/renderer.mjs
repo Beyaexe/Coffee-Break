@@ -40,25 +40,47 @@ export async function mountCafe(canvas, status, select, signal) {
     r.dispose()
   }
   signal.addEventListener('abort', release, { once: true })
-  canvas.addEventListener(
-    'webglcontextlost',
-    () => status('Contexto gráfico perdido. Recarregue a página.'),
-    { signal },
-  )
+  const failure = (code, message, cause) =>
+    Object.assign(new Error(message, { cause }), { code })
+  function checkContext() {
+    signal.throwIfAborted()
+    if (gl.isContextLost()) throw failure('context-lost', 'WebGL context lost')
+  }
+  let shaderFailed = false
+  r.debug.onShaderError = (context, program) => {
+    shaderFailed = true
+    console.error(context.getProgramInfoLog(program))
+  }
 
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
   r.toneMapping = T.AgXToneMapping
   r.info.autoReset = false
-  status('Preparando a cafeteria…')
+  status('starting')
   const { MeshoptDecoder } =
     await import('three/addons/libs/meshopt_decoder.module.js')
 
   signal.throwIfAborted()
-  const { scene: root } = await new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(import.meta.env.BASE_URL + 'models/coffee-break.glb')
-  signal.throwIfAborted()
+  status('downloading')
+  const url = new URL(import.meta.env.BASE_URL + 'models/coffee-break.glb', document.baseURI)
+  let bytes
+  try {
+    const response = await fetch(url, { signal })
+    if (!response.ok) throw Error('HTTP ' + response.status)
+    bytes = await response.arrayBuffer()
+  } catch (cause) {
+    throw failure('network', 'GLB download failed', cause)
+  }
+  checkContext()
+  status('loading')
+  const loader = new GLTFLoader(new T.LoadingManager()).setMeshoptDecoder(MeshoptDecoder)
+  let missingResource = false
+  // GLTFLoader can resolve with null maps after an image decoding error.
+  loader.manager.onError = () => { missingResource = true }
+  const { scene: root } = await loader.parseAsync(bytes, new URL('.', url).href)
+  bytes = null
+  checkContext()
   scene.add(root)
+  if (missingResource || !root.children.length) throw Error('Incomplete GLB')
   scene.background = new T.Color(0x151618)
   const V = (a) => new T.Vector3(...a)
   const w = rig.width / 2,
@@ -152,7 +174,7 @@ export async function mountCafe(canvas, status, select, signal) {
     m.customProgramCacheKey = () =>
       /Vitrine|Cristal/.test(m.name) ? 'edge' : 'regular'
   }
-  status('Preparando o ambiente…')
+  status('lighting')
   const gen = new T.PMREMGenerator(r),
     room = new RoomEnvironment(),
     env = gen.fromScene(room, 0.04)
@@ -744,22 +766,27 @@ void main(){
     if (m.name.endsWith('Argila') || m.name.endsWith('Junta de cal'))
       m.color.multiplyScalar(1.17)
   }
-  status('Ajustando as luzes…')
+  checkContext()
   const parallel = !!gl.getExtension('KHR_parallel_shader_compile')
   if (parallel) {
-    const pending = r.compileAsync(scene, c)
-
-    await pending
-    signal.throwIfAborted()
+    // Own the polling loop so a lost context cannot leave compileAsync polling forever.
+    r.compile(scene, c)
+    const deadline = performance.now() + 60000
     while (r.info.programs.some((p) => !p.isReady())) {
       await frame()
-      signal.throwIfAborted()
+      checkContext()
+      if (performance.now() > deadline && !document.hidden &&
+          r.info.programs.some(p => !p.isReady())) throw failure('gpu', 'Shader timeout')
     }
   }
+  checkContext()
   draw()
+  const submitted = r.info.render.calls > 0 && r.info.render.triangles > 0
   await frame()
-  signal.throwIfAborted()
-  if (gl.isContextLost()) throw Error('Contexto WebGL perdido')
+  checkContext()
+  const error = gl.getError()
+  if (!submitted || shaderFailed || !gl.drawingBufferWidth || !gl.drawingBufferHeight ||
+      error !== gl.NO_ERROR) throw failure('gpu', 'First frame failed, WebGL error ' + error)
   const controls = navigation({
     canvas,
     c,

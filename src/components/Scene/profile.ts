@@ -12,7 +12,17 @@ export const copy = {
   labels: ['Sobre mim','Experiência','Formação','Habilidades','Idiomas','Projetos','Contato'],
   menu:'Menu', close:'Fechar', back:'Voltar à vista anterior', overview:'Vista geral', eco:'Econômico', language:'Idioma da interface', email:'E-mail',
   canvas:'Cafeteria 3D. Arraste para explorar ou use o Menu.', retry:'Tentar de novo',
-  status:['Preparando a cafeteria…','Preparando o ambiente…','Ajustando as luzes…','Contexto gráfico perdido. Recarregue a página.','Cena 3D indisponível. Use o Menu para ler Sobre mim.'],
+  status: {
+    starting: 'Preparando a cafeteria…',
+    downloading: 'Baixando a cena 3D…',
+    loading: 'Preparando o ambiente…',
+    lighting: 'Ajustando as luzes…',
+    recovering: 'Recuperando a cena 3D… O currículo continua disponível no Menu.',
+    network: 'Não foi possível baixar os arquivos da cena. Verifique sua conexão.',
+    init: 'Não foi possível iniciar o 3D. Verifique o suporte a WebGL 2.',
+    load: 'Não foi possível ler ou preparar o modelo 3D.',
+    gpu: 'Falha gráfica. Tente novamente ou consulte o currículo pelo Menu.',
+  },
   About:`👋 Olá!
 
 Sou analista de sistemas e desenvolvedor de software, graduado em Análise e Desenvolvimento de Sistemas pela Universidade Cruzeiro do Sul.
@@ -26,7 +36,17 @@ Se você chegou até aqui, fique à vontade para entrar em contato! Será um pra
   labels:['About me','Experience','Education','Skills','Languages','Projects','Contact'],
   menu:'Menu',close:'Close',back:'Return to previous view',overview:'Overview',eco:'Power saver',language:'Interface language',email:'Email',
   canvas:'3D coffee shop. Drag to explore or use the menu.',retry:'Try again',
-  status:['Preparing the café…','Setting up the scene…','Adjusting the lights…','Graphics context lost. Reload the page.','3D unavailable. Open the menu to read About me.'],
+  status: {
+    starting: 'Preparing the café…',
+    downloading: 'Downloading the 3D scene…',
+    loading: 'Setting up the scene…',
+    lighting: 'Adjusting the lights…',
+    recovering: 'Restoring the 3D scene… You can still read my résumé from the menu.',
+    network: 'Could not download the scene files. Check your connection.',
+    init: 'Could not start 3D. Check WebGL 2 support.',
+    load: 'Could not read or prepare the 3D model.',
+    gpu: 'Graphics error. Try again or open my résumé from the menu.',
+  },
   About:`👋 Hello!
 
 I’m a systems analyst and software developer with a degree in Systems Analysis and Development from Universidade Cruzeiro do Sul.
@@ -40,7 +60,17 @@ If you’ve made it this far, feel free to get in touch! I’d love to exchange 
   labels:['自己紹介','職歴','学歴','スキル','語学力','プロジェクト','お問い合わせ'],
   menu:'メニュー',close:'閉じる',back:'前の視点に戻る',overview:'全体を見る',eco:'省電力',language:'表示言語',email:'メール',
   canvas:'3Dのカフェです。ドラッグして見回すか、メニューをお使いください。',retry:'再試行',
-  status:['カフェを準備中…','シーンを準備中…','照明を調整中…','描画が中断されました。再読み込みしてください。','3Dを表示できません。メニューから自己紹介をご覧いただけます。'],
+  status: {
+    starting: 'カフェを準備中…',
+    downloading: '3Dシーンをダウンロード中…',
+    loading: 'シーンを準備中…',
+    lighting: '照明を調整中…',
+    recovering: '3Dシーンを復旧中です。メニューから経歴をご覧いただけます。',
+    network: 'シーンのファイルを取得できません。通信環境をご確認ください。',
+    init: '3Dを起動できません。WebGL 2への対応をご確認ください。',
+    load: '3Dモデルの読み込みまたは準備に失敗しました。',
+    gpu: '描画に失敗しました。再試行するか、メニューから経歴をご覧ください。',
+  },
   About:`👋 こんにちは！
 
 システムアナリスト兼ソフトウェア開発者です。クルゼイロ・ド・スル大学（Universidade Cruzeiro do Sul）でシステム分析・開発を専攻し、学位を取得しました。

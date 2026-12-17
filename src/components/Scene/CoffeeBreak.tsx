@@ -1,14 +1,14 @@
-import {useEffect,useState} from 'react'
+import {useEffect} from 'react'
 import type {Cafe} from './renderer.mjs'
 import Panel from './Panel'
 import Resume from './Resume'
 import {copy,ids,type Locale} from './profile'
 
 const index='DailySpecials'
-export default function CoffeeBreak({cafe,section,go,locale,change}:{
+export default function CoffeeBreak({cafe,section,go,locale,change,eco,setEco}:{
+ eco:boolean,setEco:(value:boolean)=>void,
  cafe?:Cafe,section:string|null,go:(name:string|null)=>void,locale:Locale,change:(lang:Locale)=>void
 }){
- const [eco,setEco]=useState(false)
  const t=copy[locale]
  const menu=section===index
  const page=section==='Projects'?null:section

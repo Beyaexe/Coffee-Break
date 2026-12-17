@@ -1,3 +1,4 @@
+export type Phase = 'starting' | 'downloading' | 'loading' | 'lighting'
 export interface WindowProfile {
   sky: [number, number, number]
   clearSky: [number, number, number]
@@ -18,7 +19,7 @@ export interface Cafe {
 }
 export function mountCafe(
   canvas: HTMLCanvasElement,
-  status: (message: string) => void,
+  status: (message: Phase) => void,
   select: (name: string | null) => void,
   signal: AbortSignal,
 ): Promise<Cafe>

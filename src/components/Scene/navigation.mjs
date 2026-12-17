@@ -1,3 +1,4 @@
+import { installMapTouch, touchProfile } from './touch.mjs'
 import * as T from 'three'
 import { createMotion } from './motion.ts'
 
@@ -283,6 +284,13 @@ export function navigation({
   }
   let completed = null
   let tap = null
+  // Run after takeControl in capture, before the native OrbitControls handlers.
+  if (touchProfile === 'map') {
+    installMapTouch(canvas, c, ctl, signal, event => {
+      tap = null
+      completed = event
+    })
+  }
   const listen = (type, fn) => canvas.addEventListener(type, fn, { signal })
   listen('pointerdown', (e) => {
     completed = null
