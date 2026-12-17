@@ -109,3 +109,8 @@ dialog.reader[open] { display:flex; flex-direction:column } .reader .card { min-
 }
 .reader h1 { min-width: 0 }
 .reader :lang(ja) { line-break: strict }
+
+/* With WebGL unavailable there is no camera target to clear. */
+@media (orientation: portrait) {
+  .loading ~ dialog[open] { margin-block: auto }
+}

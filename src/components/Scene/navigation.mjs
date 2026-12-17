@@ -111,6 +111,14 @@ export function navigation({
     active = null
   const motion = createMotion(draw, signal)
   const { invalidate } = motion
+  // A language change can resize an open dialog without resizing the canvas.
+  let panelChanged = false, panelHeight = 0
+  const panelObserver = new ResizeObserver(([entry]) => {
+    if (!entry.target.open || !preset || preset !== active) return
+    const height = entry.target.offsetHeight
+    panelChanged = height !== panelHeight
+    if (panelChanged && !motion.traveling) travel({ preset }, true)
+  })
   function destination(name) {
     if (name === 'home') return { ...home, zoom: overviewZoom(canvas) }
     const { angle, right, up, center, size } = frames.get(name)
@@ -118,6 +126,13 @@ export function navigation({
     const menu = name === 'DailySpecials'
     // Use the space left by the real dialog or dock, including safe-area margins.
     const overlay = canvas.parentElement.querySelector(name !== 'Projects' ? 'dialog' : '.dock')
+    const panel = name !== 'Projects' && overlay?.open ? overlay : null
+    panelChanged = false
+    if (panel) {
+      panel.style.removeProperty('translate')
+      panelHeight = panel.offsetHeight
+      panelObserver.observe(panel)
+    }
     const rect = overlay?.getBoundingClientRect()
     const below = name === 'Projects' || !rect?.width || Math.abs(rect.left + rect.right - width) < 2
     const freeW = below ? width : rect.left
@@ -126,9 +141,18 @@ export function navigation({
     const pixels = Math.min(freeW * fill / size.x, freeH * .80 / size.y)
     const zoom = T.MathUtils.clamp(pixels * (c.right-c.left) / width, ctl.minZoom, ctl.maxZoom)
     const unit = (c.right-c.left) / (width * zoom)
+    // Preserve the original zoom. Only move the framing centre, leaving
+    // clearance above and below the projected object in portrait layouts.
+    let lift = 0
+    if (panel && below && height >= width) {
+      const preferred = .029 * height + .37 * (.70 * height - rect.height)
+      const clearance = freeH - size.y / unit - .10 * freeH
+      lift = Math.max(0, Math.round(Math.min(preferred, .104 * height, clearance)))
+      panel.style.translate = `0 -${lift}px`
+    }
     const focus = center.clone()
       .addScaledVector(right, (width-freeW) * .5 * unit)
-      .addScaledVector(up, -(height-freeH) * .5 * unit)
+      .addScaledVector(up, -(height-freeH+lift) * .5 * unit)
     return { angle, focus, zoom, preset: name }
   }
   function travel(view, instant = false) {
@@ -143,7 +167,9 @@ export function navigation({
       from.angle.theta + Math.atan2(Math.sin(delta), Math.cos(delta))
     ctl.enabled = false
     motion.move((elapsed) => {
-      to ??= preset ? destination(preset) : view
+      if (!to || (panelChanged && preset && preset === active)) {
+        to = preset ? destination(preset) : view
+      }
       const u = instant ? 1 : T.MathUtils.clamp(elapsed / 920, 0, 1)
       const t = u * u * u * (10 - 15 * u + 6 * u * u)
       const lerp = (a, b) => T.MathUtils.lerp(a, b, t)
@@ -353,6 +379,7 @@ export function navigation({
       travel(home)
     },
     dispose() {
+      panelObserver.disconnect()
       observer.disconnect()
       ctl.removeEventListener('change', cameraChanged)
     },

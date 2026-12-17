@@ -10,6 +10,7 @@ export default function Panel({page,title,locale,change,close,children}:{
  const t=copy[locale]
  useLayoutEffect(()=>{
    const el=dialog.current!
+   el.style.removeProperty('translate')
    if(!page){
      if(el.open){
        el.close()
