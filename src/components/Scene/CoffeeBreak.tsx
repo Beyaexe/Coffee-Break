@@ -1,66 +1,46 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Cafe } from './renderer.mjs'
+import {useEffect,useState} from 'react'
+import type {Cafe} from './renderer.mjs'
+import Panel from './Panel'
+import Resume from './Resume'
+import {copy,ids,type Locale} from './profile'
 
-const sections = [
-  ['About', 'Sobre mim'],
-  ['Experience', 'Experiência'],
-  ['Education', 'Formação'],
-  ['Skills', 'Habilidades'],
-  ['Languages', 'Idiomas'],
-  ['Projects', 'Projetos'],
-  ['Contact', 'Contato'],
-]
-const index = 'DailySpecials'
-
-export default function CoffeeBreak({
-  cafe,
-  section,
-}: {
-  cafe: Cafe
-  section: string | null
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const [eco, setEco] = useState(false)
-  const menu = section === index
-  const visited = useRef(false)
-  useEffect(() => {
-    const el = dialog.current!
-    if (section) visited.current = true
-    if (menu) el.showModal()
-    else {
-      el.close()
-      if (visited.current) trigger.current?.focus({ preventScroll: true })
-    }
-    const back = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && section && !menu) cafe.go(null)
-    }
-    window.addEventListener('keydown', back)
-    return () => window.removeEventListener('keydown', back)
-  }, [cafe, menu, section])
-
+const index='DailySpecials'
+export default function CoffeeBreak({cafe,section,go,locale,change}:{
+ cafe?:Cafe,section:string|null,go:(name:string|null)=>void,locale:Locale,change:(lang:Locale)=>void
+}){
+ const [eco,setEco]=useState(false)
+ const t=copy[locale]
+ const menu=section===index
+ const page=section==='Projects'?null:section
+ const close=()=>go(null)
+ useEffect(()=>{
+   if(!section||page)return
+   const back=(e:KeyboardEvent)=>{if(e.key==='Escape')cafe?.go(null)}
+   window.addEventListener('keydown',back)
+   return ()=>window.removeEventListener('keydown',back)
+ },[section,page,cafe])
   return (
     <>
-      <div className="dock" hidden={menu}>
+      <div className="dock" hidden={!!page}>
         {section && (
           <button
             className="back"
-            onClick={() => cafe.go(null)}
-            aria-label="Voltar à vista anterior"
+            onClick={() => close()}
+            aria-label={t.back}
           >
             ←
           </button>
         )}
         {section && (
           <strong aria-live="polite">
-            {sections.find(([key]) => key === section)?.[1]}
+            {t.labels[ids.findIndex(id=>id===section)]}
           </strong>
         )}
         <button
-          ref={trigger}
+
           className="menu"
           aria-haspopup="dialog"
-          onClick={() => cafe.go(index)}
+          onClick={() => go(index)}
         >
           <svg
             width="18"
@@ -73,49 +53,22 @@ export default function CoffeeBreak({
           >
             <path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M7 2v4m5-4v4" />
           </svg>
-          Menu
+          {t.menu}
         </button>
       </div>
-      <dialog
-        ref={dialog}
-        aria-labelledby="brand"
-        onCancel={(e) => {
-          e.preventDefault()
-          cafe.go(null)
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) cafe.go(null)
-        }}
-      >
-        <div className="card">
-          <header>
-            <h1 id="brand">Coffee Break</h1>
-            <button onClick={() => cafe.go(null)} aria-label="Fechar menu">
-              ×
-            </button>
-          </header>
-          <nav aria-label="Seções">
-            {sections.map(([id, label]) => (
-              <button key={id} onClick={() => cafe.go(id)}>
-                {label}
-                <span aria-hidden="true">↗</span>
-              </button>
-            ))}
+      <Panel page={page} title={menu?'Coffee Break':t.labels[ids.findIndex(id=>id===page)]} locale={locale} change={change} close={close}>
+        {menu ? <>
+          <nav aria-label={t.menu}>
+            {ids.map((id,i)=><button key={id} disabled={!cafe&&id==='Projects'} onClick={()=>go(id)}>
+              {t.labels[i]}<span aria-hidden="true">↗</span>
+            </button>)}
           </nav>
           <footer>
-            <button onClick={() => cafe.overview()}>Vista geral</button>
-            <button
-              aria-pressed={eco}
-              onClick={() => {
-                cafe.economy(!eco)
-                setEco(!eco)
-              }}
-            >
-              Econômico
-            </button>
+            <button disabled={!cafe} onClick={()=>cafe?.overview()}>{t.overview}</button>
+            <button disabled={!cafe} aria-pressed={eco} onClick={()=>{cafe?.economy(!eco);setEco(!eco)}}>{t.eco}</button>
           </footer>
-        </div>
-      </dialog>
+        </> : page && <Resume key={page} page={page} locale={locale}/>}
+      </Panel>
     </>
   )
 }

@@ -12,6 +12,7 @@ export interface WindowProfile {
 export interface Cafe {
   changeLightProfile(profile: WindowProfile): void
   go(name: string | null): void
+  markAbout(): void
   overview(): void
   economy(value: boolean): void
 }

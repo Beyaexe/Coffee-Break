@@ -117,9 +117,9 @@ export function navigation({
     const width = canvas.clientWidth, height = canvas.clientHeight
     const menu = name === 'DailySpecials'
     // Use the space left by the real dialog or dock, including safe-area margins.
-    const overlay = canvas.parentElement.querySelector(menu ? 'dialog' : '.dock')
+    const overlay = canvas.parentElement.querySelector(name !== 'Projects' ? 'dialog' : '.dock')
     const rect = overlay?.getBoundingClientRect()
-    const below = !menu || !rect?.width || Math.abs(rect.left + rect.right - width) < 2
+    const below = name === 'Projects' || !rect?.width || Math.abs(rect.left + rect.right - width) < 2
     const freeW = below ? width : rect.left
     const freeH = below ? (rect?.top || height - 72) : height
     const fill = menu ? .88 : name === 'Languages' ? .92 : name === 'Education' ? .81 : .86

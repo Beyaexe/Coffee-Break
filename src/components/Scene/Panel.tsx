@@ -1,0 +1,42 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import {copy, locales, type Locale} from './profile'
+import './panel.css'
+
+export default function Panel({page,title,locale,change,close,children}:{
+ page:string|null,title:string,locale:Locale,change:(lang:Locale)=>void,close:()=>void,children:ReactNode
+}) {
+ const dialog=useRef<HTMLDialogElement>(null)
+ const heading=useRef<HTMLHeadingElement>(null)
+ const t=copy[locale]
+ useLayoutEffect(()=>{
+   const el=dialog.current!
+   if(!page){
+     if(el.open){
+       el.close()
+       document.querySelector<HTMLButtonElement>('.menu')?.focus({preventScroll:true})
+     }
+     return
+   }
+   if(!el.open) el.showModal()
+   el.scrollTop=0
+   heading.current?.focus({preventScroll:true})
+ },[page])
+ return <dialog ref={dialog} className={page && page !== 'DailySpecials'?'reader':''} aria-labelledby="panel-title"
+   onCancel={e=>{e.preventDefault();close()}}
+   onClick={e=>{if(e.target===e.currentTarget)close()}}>
+   <div className="card">
+    <header>
+     <h1 ref={heading} tabIndex={-1} id="panel-title">{title}</h1>
+     <select aria-label={t.language} value={locale} onChange={e=>change(e.target.value as Locale)}>
+      {locales.map((l,i)=><option key={l} lang={l} value={l}>{['Português','English','日本語'][i]}</option>)}
+     </select>
+     <button onClick={close} aria-label={t.close}>×</button>
+    </header>
+    {page && page !== 'DailySpecials' ? (
+      <div key={page} className="reading-area" tabIndex={0} role="region" aria-labelledby="panel-title">
+        {children}
+      </div>
+    ) : children}
+   </div>
+ </dialog>
+}

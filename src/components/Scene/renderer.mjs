@@ -791,5 +791,5 @@ void main(){
     advance(dt) { foliage.advance(dt); discovery.advance(dt) },
     reset: foliage.reset,
   })
-  return Object.assign(controls, { changeLightProfile: foliage.changeProfile })
+  return Object.assign(controls, { markAbout: () => discovery.visit('About'), changeLightProfile: foliage.changeProfile })
 }
