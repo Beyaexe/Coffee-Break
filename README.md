@@ -1,23 +1,69 @@
 # Coffee Break ☕
 
-A ideia aqui é apresentar meu portfólio de uma forma um pouco diferente. Em vez de começar por uma lista de experiências e projetos, você chega a uma cafeteria. Uma visão particular minha do que seria um espaço aconchegante como cafeteria. Dá para explorar o ambiente, pegar o caminho mais curto pelo **Menu** ou simplesmente clicar no que chamar sua atenção.
+[Visite o Coffee Break](https://coffee-break-ebon-nu.vercel.app/)
 
-O jornal na mesa leva à minha experiência profissional. O monitor, às minhas habilidades. Os cartões na parede levam aos projetos. E por aí vai.
+Meu portfólio fica em uma cafeteria 3D. Modelei no Blender o lugar onde eu gostaria de fazer uma pausa para o café. O jornal na mesa conta minha trajetória profissional, os diplomas mostram minha formação e o computador reúne minhas habilidades.
 
-Por enquanto, o foco é acertar a sensação de navegar pela cena, o visual e a performance em telas diferentes. O conteúdo definitivo do portfólio ainda vai entrar.
+Explore os objetos que brilham ou abra o **Menu** para ir direto ao que procura. Cada seção visitada ganha uma marca de giz na lousa. Você pode voltar a qualquer uma delas, mesmo depois que o brilho desaparecer.
+
+O currículo está disponível em **português, inglês e japonês**. Use o seletor no Menu ou no topo de uma seção para trocar de idioma sem sair da leitura. O site começa em português e guarda sua escolha no navegador quando o armazenamento está disponível.
+
+## Onde encontrar cada seção
+
+| Seção | Objeto na cafeteria |
+| --- | --- |
+| Sobre mim | Cavalete na entrada |
+| Experiência | Jornal na mesa |
+| Formação | Diplomas na parede |
+| Habilidades | Monitor na escrivaninha |
+| Idiomas | Livros na estante |
+| Contato | Terminal e caixa registradora |
+| Projetos | Mural com sete fotos. Por enquanto, a câmera aproxima o mural sem abrir uma seção de texto. |
+
+Em **Formação**, você também pode praticar japonês com o Yo!, consultar o código do CeuEscuro.UI e assistir ao meu curta em 3D.
+
+## Como explorar
+
+### Celular e tablet
+
+| Gesto | Ação |
+| --- | --- |
+| Toque em um objeto | Abre a seção correspondente ou aproxima o mural |
+| Arraste com um dedo | Desloca a câmera sem girar a cena |
+| Aproxime ou afaste dois dedos | Diminui ou aumenta o zoom no ponto entre os dedos |
+| Gire dois dedos como se girasse um botão | Gira a câmera ao redor da cena |
+| Deslize dois dedos juntos para cima ou para baixo | Inclina a câmera |
+
+Dentro de uma seção, deslize o texto para continuar lendo. Os gestos da câmera funcionam sobre a cafeteria.
+
+### Mouse e teclado
+
+| Controle | Ação |
+| --- | --- |
+| Clique em um objeto | Seleciona o objeto |
+| Arraste com o botão esquerdo | Gira a câmera |
+| Arraste com o botão direito ou Shift + botão esquerdo | Desloca a câmera |
+| Use a roda do mouse | Aproxima ou afasta o detalhe sob o cursor |
+| Tab e Shift + Tab | Percorrem os controles |
+| Enter ou Espaço | Ativa o botão em foco |
+| Esc | Fecha a janela aberta ou volta da aproximação do mural |
+
+O zoom vai de 0,88× a 80×. Para voltar ao enquadramento inicial, escolha **Menu → Vista geral**. Fechar o Menu sem escolher uma seção recupera a vista anterior.
+
+Se a navegação estiver pesada, ative **Econômico** no Menu. Ele reduz a resolução interna e suspende os efeitos ambientais em repouso. A câmera também respeita a preferência de movimento reduzido do sistema.
 
 ## Como rodar
 
-Uso o Bun. Com o projeto aberto no terminal, rode
+Uso o Bun. Na pasta do projeto, execute
 
 ```sh
 bun install
 bun run dev
 ```
 
-Abra o endereço indicado pelo Vite. Se estiver na porta padrão, basta acessar [localhost:5173](http://localhost:5173). O navegador precisa de WebGL 2 e aceleração gráfica disponível.
+Abra o endereço indicado pelo Vite, geralmente [localhost:5173](http://localhost:5173). A cafeteria precisa de WebGL 2 e aceleração gráfica. Se o 3D falhar ao iniciar, o currículo continua acessível pelo Menu.
 
-Para conferir a versão de produção localmente
+Para conferir a versão de produção localmente, execute
 
 ```sh
 bun run lint
@@ -25,51 +71,28 @@ bun run build
 bun run preview
 ```
 
-Para testar pelo celular, conecte o computador e o aparelho à mesma rede privada. Depois do build, rode `bun run preview --host 0.0.0.0` e abra no celular o endereço de rede que o Vite mostrar. Use apenas em uma rede de confiança e encerre o servidor com Ctrl+C quando terminar. O endereço localhost no celular aponta para o próprio aparelho.
-
-## Como explorar
-
-- Arraste com o botão esquerdo para girar ao redor da cena. No celular, use um dedo.
-- Arraste com o botão direito ou com Shift e o botão esquerdo para deslocar a câmera. No celular, deslize dois dedos juntos.
-- Aponte para o detalhe que quer explorar e use a roda do mouse. No celular, faça a pinça sobre ele. O zoom vai de 0,3× a 80×.
-- Você pode interromper uma aproximação com um gesto e explorar livremente. Se perder a cena, abra **Menu → Vista geral**.
-- Clique ou toque em um objeto. Se preferir, abra o **Menu** na parte inferior. A câmera vai até a lousa e você escolhe a seção.
-- Fechar o Menu sem escolher outra seção mantém o enquadramento anterior. A seta de voltar recupera a vista de onde você saiu. **Vista geral** recupera o enquadramento inicial.
-- Pelo teclado, use Tab, Enter e Esc. A câmera respeita a preferência de movimento reduzido do sistema.
-- Se a navegação estiver pesada, ative **Econômico** no menu. Ele reduz a resolução interna sem trocar as texturas.
-
-| Seção | Onde encontrar |
-| --- | --- |
-| Sobre mim | Cavalete na entrada |
-| Experiência | Jornal na mesa |
-| Formação | Diplomas na parede |
-| Habilidades | Monitor |
-| Idiomas | Livros empilhados na estante |
-| Projetos | Sete cartões do mesmo mural |
-| Contato | Caixa registradora |
+Para testar pelo celular, conecte o computador e o aparelho à mesma rede privada. Depois do build, rode `bun run preview --host 0.0.0.0` e abra no celular o endereço de rede indicado pelo Vite. Use apenas uma rede de confiança e encerre o servidor com Ctrl+C ao terminar. O endereço localhost no celular aponta para o próprio aparelho.
 
 ## Como foi feito
 
-Modelei a cafeteria no Blender. O ponto de partida foi um diorama com câmera ortográfica, iluminação quente e vários objetos que têm um motivo para estar ali. O desafio foi manter essa leitura no navegador sem precisar renderizar a cena o tempo todo.
+O projeto usa React, TypeScript, Three.js e Vite. O React cuida do currículo e dos diálogos. O Three.js controla a câmera ortográfica, os materiais, a iluminação e a seleção dos objetos. Com a câmera parada, a cena reutiliza imagens do fundo para animar a luz, as folhas e as pétalas.
 
-O projeto usa React, TypeScript, Three.js e Vite. O React cuida da interface e do ciclo de vida da cena. O Three.js controla a câmera, os materiais, as luzes e a seleção dos objetos. A cena é redesenhada quando há interação, transição ou mudança de tamanho.
-
-O arquivo [coffee-break.glb](public/models/coffee-break.glb) reúne as malhas e texturas, com Meshopt e WebP. Para ver a iluminação como foi pensada, rode o projeto completo. Abrir apenas o GLB em outro visualizador dá um resultado diferente.
+O arquivo [coffee-break.glb](public/models/coffee-break.glb) reúne as malhas e texturas, com Meshopt e WebP. Para ver a iluminação e os materiais como foram pensados, rode o projeto completo.
 
 ### Onde mexer
 
-Os arquivos da cena ficam em [src/components/Scene](src/components/Scene).
+Os arquivos ficam em [src/components/Scene](src/components/Scene).
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| Experience.tsx | Montagem do canvas, carregamento e erros |
-| CoffeeBreak.tsx | Menu, seções e controles de navegação |
-| navigation.mjs | Limites, enquadramentos, transições e seleção por clique ou toque |
-| renderer.mjs e rig.json | Câmera inicial, luzes, sombras, materiais, reflexos e resolução |
-| coffee.mjs | Agrupamentos, instâncias e nível de detalhe |
+| Experience.tsx | Carregamento, idioma e recuperação do contexto gráfico |
+| CoffeeBreak.tsx, Panel.tsx e panel.css | Menu, diálogos e controles |
+| Resume.tsx, profile.ts e timeline.ts | Currículo, traduções e contatos |
+| navigation.mjs e touch.mjs | Câmera, enquadramentos, gestos e seleção |
+| discovery.mjs | Destaques e marcas de visita |
+| renderer.mjs, rig.json e coffee.mjs | Renderização, luzes, materiais e organização das malhas |
+| motion.ts, backdrop.mjs e windowLight.mjs | Animação, reaproveitamento do fundo e variação da luz externa |
 
-Ao trocar o modelo, preserve os nomes dos objetos interativos. Ao atualizar o Three.js, confira os materiais na mesma vista, porque parte do acabamento depende dos shaders da biblioteca.
+Em [touch.mjs](src/components/Scene/touch.mjs), `touchProfile = 'map'` ativa os gestos descritos acima. Para restaurar a órbita com um dedo e o deslocamento com dois, use `'orbit'` e recompile. O perfil de toque não altera o mouse ou o teclado.
 
-## O que quero observar nos testes
-
-A pessoa encontra o jornal sem ajuda? Consegue abrir os projetos e voltar sem se perder? Em uma tela menor, o menu cobre o que ela quer ver? Também quero conferir o tempo até a primeira interação, a precisão do toque e a estabilidade depois de alguns minutos em um celular real.
+Ao trocar o modelo, preserve os nomes dos objetos interativos. Ao atualizar o Three.js, confira os materiais na mesma vista, pois parte do acabamento depende dos shaders da biblioteca.

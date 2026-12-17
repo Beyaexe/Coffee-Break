@@ -1,3 +1,4 @@
+import Mute from './Mute'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import {copy, locales, type Locale} from './profile'
 import './panel.css'
@@ -31,6 +32,7 @@ export default function Panel({page,title,locale,change,close,children}:{
      <select aria-label={t.language} value={locale} onChange={e=>change(e.target.value as Locale)}>
       {locales.map((l,i)=><option key={l} lang={l} value={l}>{['Português','English','日本語'][i]}</option>)}
      </select>
+     <Mute locale={locale} />
      <button onClick={close} aria-label={t.close}>×</button>
     </header>
     {page && page !== 'DailySpecials' ? (

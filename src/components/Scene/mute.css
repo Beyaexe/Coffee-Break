@@ -1,0 +1,32 @@
+.mute {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  color: #ffdbad;
+}
+.mute[data-muted="true"] { color: #ffad8c }
+.app > .mute {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(21px, calc(env(safe-area-inset-bottom) + 5px));
+  background: #211c19f7;
+  border: 1px solid #efd0ac66;
+  box-shadow: 0 5px 16px #0005;
+}
+.app > .mute:hover { background: #483125 }
+.reader header:has(.mute) { grid-template-columns: minmax(0,1fr) auto 44px 44px }
+@media (max-width: 410px), (min-width:710px) and (max-width: 920px) {
+  .card header:has(.mute) { display: grid; grid-template-columns: 1fr 44px 44px }
+  dialog header:has(.mute) h1 { grid-column: 1/-1; margin-top: 4px }
+  dialog header:has(.mute) select { max-width: 100%; margin-left: 0 }
+  .app > .dock:has(.back) { left: 8px; transform: none }
+}
+@media (max-width: 360px) {
+  .app > .dock:has(.back) strong { display: none }
+}
+@media (min-aspect-ratio: 3/2) and (min-height: 600px) {
+  .app > .mute { bottom: max(15px, env(safe-area-inset-bottom)) }
+}

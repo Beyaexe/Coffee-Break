@@ -1,3 +1,5 @@
+import { bindMedia } from './sound'
+import Mute from './Mute'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Cafe, Phase } from './renderer.mjs'
 import CoffeeBreak from './CoffeeBreak'
@@ -14,6 +16,7 @@ type View = Phase | 'recovering' | 'ready' | Failure
 export default function Experience() {
   const [locale, change] = useState(initialLanguage)
   const t = copy[locale]
+  useEffect(bindMedia, [])
   useEffect(() => {
     document.documentElement.lang = locale
     try { localStorage.setItem('coffee.language', locale) } catch { /* Session only */ }
@@ -121,6 +124,7 @@ export default function Experience() {
           {failed && <button onClick={() => location.reload()}>{t.retry}</button>}
         </div>
       )}
+      {(!section || section === 'Projects') && <Mute locale={locale} />}
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak cafe={cafe} section={section} locale={locale} change={change}
           eco={eco} setEco={setEco} go={cafe ? cafe.go : setSection} />
