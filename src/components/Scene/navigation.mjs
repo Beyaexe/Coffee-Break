@@ -1,16 +1,21 @@
 import * as T from 'three'
 import { createMotion } from './motion.ts'
 
-// Azimute, elevação em graus e zoom dos enquadramentos do menu.
+// Azimuth and elevation. Framing is calculated from the projected geometry.
 const shots = {
-  DailySpecials: [-12, 11, 2.9],
-  About: [-24, 14, 4.6],
-  Experience: [-34, 56, 6.2],
-  Education: [-70, 12, 3.5],
-  Skills: [-21, 14, 4.1],
-  Languages: [-72, 12, 5.4],
-  Projects: [-69, 14, 3.5],
-  Contact: [-20, 26, 5.2],
+  DailySpecials: [-9, 8],
+  About: [-24, 14],
+  Experience: [-34, 61],
+  Education: [-73, 10],
+  Skills: [-16, 12],
+  Languages: [-69, 13],
+  Projects: [-76, 11],
+  Contact: [-20, 26],
+}
+
+export function overviewZoom(canvas) {
+  const aspect = canvas.clientWidth / canvas.clientHeight
+  return T.MathUtils.clamp(1 / Math.pow(aspect, .78), 1, 1.85)
 }
 
 export function navigation({
@@ -34,7 +39,7 @@ export function navigation({
   ctl.enablePan = true
   ctl.screenSpacePanning = true
   ctl.zoomToCursor = true
-  ctl.minZoom = 0.3
+  ctl.minZoom = 0.88
   ctl.maxZoom = 80
   ctl.rotateSpeed = 1.22
   ctl.zoomSpeed = 3
@@ -56,24 +61,47 @@ export function navigation({
   )
   ctl.enabled = true
   const items = [...batch.targets, root.getObjectByName('DailySpecials')]
-  const centers = new Map(
-    items.map((obj) => [
-      obj.name,
-      new T.Box3().setFromObject(obj).getCenter(new T.Vector3()),
-    ]),
-  )
-  // Enquadrar as lombadas dos idiomas e manter a estante selecionável.
-  const spines = items
-    .find((item) => item.name === 'Languages')
-    .children.filter((child) => child.name.startsWith('Languages_Stack'))
-    .sort((a, b) => b.position.y - a.position.y)
-    .slice(0, 4)
-  if (spines.length) {
-    const books = new T.Box3()
-    spines.forEach((book) => books.expandByObject(book))
-    centers.set('Languages', books.getCenter(new T.Vector3()))
+  // The four stacked books and the five upright volumes share one shelf.
+  const shelf = items.find(item => item.name === 'Languages')
+  const books = new Set(shelf.children.filter(child =>
+    /^Languages_(Stack(00[1-3])?|Book(00[89]|01[0-2]))$/.test(child.name.replace('.', '')),
+  ))
+  const frames = new Map()
+  for (const item of items) {
+    const [yaw, elevation] = shots[item.name]
+    const angle = new T.Spherical(c.position.distanceTo(ctl.target), rad(90-elevation), rad(yaw))
+    const right = new T.Vector3(Math.cos(angle.theta), 0, -Math.sin(angle.theta))
+    const forward = new T.Vector3().setFromSpherical(angle).normalize()
+    const up = forward.clone().cross(right)
+    const basis = new T.Matrix4().makeBasis(right, up, forward)
+    const bounds = new T.Box3(), point = new T.Vector3()
+    const local = new T.Matrix4(), inverse = basis.clone().transpose()
+    // Project once per destination. The drawing buffer and DPR do not affect this.
+    // Keep the full hit areas, framing only the central diploma and language stack.
+    let parts = [item]
+    if (item === shelf) parts = [...books].filter(book => book.name.startsWith('Languages_Stack'))
+    if (item.name === 'Education') {
+      const diploma = item.children.find(child => /^Education_Diploma\.?001$/.test(child.name))
+      if (diploma) parts = [diploma]
+    }
+    for (const part of parts) {
+      part.traverseVisible(mesh => {
+        if (!mesh.isMesh) return
+        local.multiplyMatrices(inverse, mesh.matrixWorld)
+        const pos = mesh.geometry.attributes.position
+        for (let i = 0; i < pos.count; i++)
+          bounds.expandByPoint(point.fromBufferAttribute(pos, i).applyMatrix4(local))
+      })
+    }
+    frames.set(item.name, {
+      angle, right, up,
+      center: bounds.getCenter(new T.Vector3()).applyMatrix4(basis),
+      size: bounds.getSize(new T.Vector3()),
+    })
   }
+  let preset = 'home'
   const state = () => ({
+    preset,
     focus: ctl.target.clone(),
     zoom: c.zoom,
     angle: new T.Spherical().setFromVector3(c.position.clone().sub(ctl.target)),
@@ -84,41 +112,38 @@ export function navigation({
   const motion = createMotion(draw, signal)
   const { invalidate } = motion
   function destination(name) {
-    const [yaw, elevation, zoom] = shots[name]
-    const angle = new T.Spherical(
-      home.angle.radius,
-      rad(90 - elevation),
-      rad(yaw),
-    )
-    const focus = centers.get(name).clone()
-    const mobile = innerWidth < 710 || innerHeight < 530
+    if (name === 'home') return { ...home, zoom: overviewZoom(canvas) }
+    const { angle, right, up, center, size } = frames.get(name)
+    const width = canvas.clientWidth, height = canvas.clientHeight
     const menu = name === 'DailySpecials'
-    const factor = menu && mobile ? 2.05 : zoom
-    const right = new T.Vector3(
-      Math.cos(angle.theta),
-      0,
-      -Math.sin(angle.theta),
-    )
-    const up = new T.Vector3().setFromSpherical(angle).normalize().cross(right)
-    if (menu && !mobile)
-      focus.addScaledVector(
-        right,
-        (Math.min(c.right - c.left, (c.top - c.bottom) * 1.65) * 0.15) / factor,
-      )
-    focus.addScaledVector(
-      up,
-      (-(c.top - c.bottom) * (menu && mobile ? 0.18 : 0.055)) / factor,
-    )
-    return { angle, focus, zoom: factor }
+    // Use the space left by the real dialog or dock, including safe-area margins.
+    const overlay = canvas.parentElement.querySelector(menu ? 'dialog' : '.dock')
+    const rect = overlay?.getBoundingClientRect()
+    const below = !menu || !rect?.width || Math.abs(rect.left + rect.right - width) < 2
+    const freeW = below ? width : rect.left
+    const freeH = below ? (rect?.top || height - 72) : height
+    const fill = menu ? .88 : name === 'Languages' ? .92 : name === 'Education' ? .81 : .86
+    const pixels = Math.min(freeW * fill / size.x, freeH * .80 / size.y)
+    const zoom = T.MathUtils.clamp(pixels * (c.right-c.left) / width, ctl.minZoom, ctl.maxZoom)
+    const unit = (c.right-c.left) / (width * zoom)
+    const focus = center.clone()
+      .addScaledVector(right, (width-freeW) * .5 * unit)
+      .addScaledVector(up, -(height-freeH) * .5 * unit)
+    return { angle, focus, zoom, preset: name }
   }
-  function travel(to, instant = false) {
+  function travel(view, instant = false) {
     const from = state()
+    preset = view.preset
+    // Resolve on the first frame, after React has opened or closed the dialog.
+    let to
     // Escolher o caminho curto mesmo ao sair do verso da cena.
-    const delta = to.angle.theta - from.angle.theta
+    const targetAngle = view.angle ?? frames.get(preset).angle
+    const delta = targetAngle.theta - from.angle.theta
     const endYaw =
       from.angle.theta + Math.atan2(Math.sin(delta), Math.cos(delta))
     ctl.enabled = false
     motion.move((elapsed) => {
+      to ??= preset ? destination(preset) : view
       const u = instant ? 1 : T.MathUtils.clamp(elapsed / 920, 0, 1)
       const t = u * u * u * (10 - 15 * u + 6 * u * u)
       const lerp = (a, b) => T.MathUtils.lerp(a, b, t)
@@ -130,10 +155,8 @@ export function navigation({
           lerp(from.angle.theta, endYaw),
         )
         .add(ctl.target)
-      c.zoom = Math.exp(
-        lerp(Math.log(from.zoom), Math.log(to.zoom)) -
-          0.16 * Math.sin(Math.PI * t),
-      )
+      const easedZoom = lerp(Math.log(from.zoom), Math.log(to.zoom))
+      c.zoom = Math.max(ctl.minZoom, Math.exp(easedZoom - .16 * Math.sin(Math.PI*t)))
       c.lookAt(ctl.target)
       c.updateProjectionMatrix()
       if (u === 1) {
@@ -158,7 +181,7 @@ export function navigation({
     if (!active && name && !motion.traveling) origin = state()
     active = name
     select(name)
-    travel(name ? destination(name) : origin)
+    travel(name ? { preset: name } : origin)
   }
   const ray = new T.Raycaster()
   function pick(x, y) {
@@ -178,6 +201,11 @@ export function navigation({
         node = node.parent
       }
       if (node) continue
+      if (found === shelf) {
+        let book = object
+        while (book && book.parent !== shelf) book = book.parent
+        if (!books.has(book)) return
+      }
       if (found) return found
       if (!object.material.transparent || object.material.opacity > 0.55) return
     }
@@ -185,6 +213,7 @@ export function navigation({
   // Um gesto assume o controle da câmera mesmo durante uma transição.
   function takeControl() {
     if (!motion.traveling || active === 'DailySpecials') return
+    preset = null
     motion.move()
     ctl.enabled = true
     ctl.update()
@@ -272,14 +301,41 @@ export function navigation({
   })
   function resize() {
     fitStage()
-    if (active === 'DailySpecials') travel(destination(active), true)
+    if (preset) travel(preset === 'home' ? home : { preset }, true)
     else invalidate()
   }
+  // A monitor or emulated DPR change can leave the CSS viewport unchanged.
+  function watchDensity() {
+    const query = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+    query.addEventListener('change', () => {
+      fitStage()
+      invalidate()
+      watchDensity()
+    }, { signal, once: true })
+  }
+  watchDensity()
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   window.addEventListener('resize', resize, { signal })
-  ctl.addEventListener('change', invalidate)
+  let previousZoom = c.zoom
+  const shift = new T.Vector3()
+  function cameraChanged() {
+    // Recentrar só no fim do afastamento, mantendo o ângulo escolhido.
+    if (!motion.traveling && c.zoom < previousZoom && c.zoom < 1.3) {
+      const range = Math.min(previousZoom, 1.3) - ctl.minZoom
+      const weight = 1 - (c.zoom - ctl.minZoom) / range
+      shift.subVectors(home.focus, ctl.target).multiplyScalar(weight)
+      ctl.target.add(shift)
+      c.position.add(shift)
+      c.updateMatrixWorld()
+    }
+    previousZoom = c.zoom
+    if (!motion.traveling) preset = null
+    invalidate()
+  }
+  ctl.addEventListener('change', cameraChanged)
   return {
+    zones: new Map(batch.targets.map(item => [item.name, item === shelf ? books : [item]])),
     go,
     burst: motion.burst,
     ambient: motion.ambient,
@@ -298,7 +354,7 @@ export function navigation({
     },
     dispose() {
       observer.disconnect()
-      ctl.removeEventListener('change', invalidate)
+      ctl.removeEventListener('change', cameraChanged)
     },
   }
 }

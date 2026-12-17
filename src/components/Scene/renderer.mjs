@@ -5,18 +5,22 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'
 import { prepare } from './coffee.mjs'
 import rig from './rig.json'
-import { navigation } from './navigation.mjs'
+import { navigation, overviewZoom } from './navigation.mjs'
 import { createWindowLight, windowFill } from './windowLight.mjs'
 import { withSakura } from './sakura.mjs'
 import { createFoliage } from './foliage.mjs'
 import { createBackdrop } from './backdrop.mjs'
+import { createDiscovery } from './discovery.mjs'
 import { installPetals } from './petals.mjs'
 
 // Um renderizador por canvas. O cancelamento libera os recursos ao desmontar a cena.
 export async function mountCafe(canvas, status, select, signal) {
-  if (!canvas.getContext('webgl2', { antialias: true }))
+  const context = canvas.getContext('webgl2', { antialias: true, stencil: true }) ??
+    canvas.getContext('webgl2', { antialias: true })
+  if (!context)
     throw Error('Ative o WebGL 2 para visitar a cafeteria.')
-  const r = new T.WebGLRenderer({ canvas, antialias: true })
+  const stencil = !!context.getContextAttributes()?.stencil
+  const r = new T.WebGLRenderer({ canvas, context, antialias: true, stencil })
   const gl = r.getContext(),
     scene = new T.Scene()
   const cleanup = []
@@ -97,6 +101,7 @@ export async function mountCafe(canvas, status, select, signal) {
     c.bottom = -c.top
     c.updateProjectionMatrix()
   }
+  c.zoom = overviewZoom(canvas)
   fitStage()
   // Materiais, iluminação indireta, mapa de contato e vidros aprovados na Web 07.8 R2.
   const mats = new Set()
@@ -715,14 +720,19 @@ void main(){
   const foliage = daylight.wrap(plants, () => controls.invalidate())
   const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight)
   cleanup.push(backdrop.dispose)
-  let petals
+  let petals, discovery
   function draw(ambientOnly = false) {
-    if (ambientOnly && petals && !eco && (petals.mesh.visible || foliage.active)) {
+    if (!ambientOnly && discovery) {
+      discovery.refresh()
+      discovery.update(0)
+    }
+    const moving = !eco && (petals?.mesh.visible || foliage.active || discovery?.points.visible)
+    if (ambientOnly && petals && moving) {
       r.info.reset()
-      backdrop.draw(petals.mesh)
+      backdrop.draw(petals.mesh, discovery.points)
       return
     }
-    if (eco || (!petals?.mesh.visible && !foliage.active)) backdrop.release()
+    if (!moving) backdrop.release()
     else backdrop.invalidate()
     batch.detail((r.domElement.width * c.zoom) / (c.right - c.left))
     orientLamps()
@@ -758,7 +768,10 @@ void main(){
     root,
     batch,
     fitStage,
-    select,
+    select(name) {
+      discovery.visit(name)
+      select(name)
+    },
     signal,
     setEco: (value) => {
       eco = value
@@ -767,6 +780,16 @@ void main(){
   })
   cleanup.push(controls.dispose)
   petals = installPetals(scene, c, controls, signal)
-  controls.ambient(foliage)
+  discovery = createDiscovery(controls.zones, c, canvas, stencil, byName('DailySpecials_Slate'))
+  if (discovery.rim) scene.add(discovery.rim.mask, discovery.rim.edge)
+  scene.add(discovery.points)
+  controls.ambient({
+    visible() {
+      const green = foliage.visible()
+      return discovery.refresh() || green
+    },
+    advance(dt) { foliage.advance(dt); discovery.advance(dt) },
+    reset: foliage.reset,
+  })
   return Object.assign(controls, { changeLightProfile: foliage.changeProfile })
 }

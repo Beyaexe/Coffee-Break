@@ -63,7 +63,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight) {
     quad.material.uniforms.image.value = quad.material.uniforms.depth.value = null
   }
 
-  function capture(mesh) {
+  function capture(mesh, dust) {
     const { width, height } = renderer.domElement
     if (!target || target.width !== width || target.height !== height) {
       release()
@@ -78,6 +78,8 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight) {
       quad.material.uniforms.depth.value = target.depthTexture
     }
     const hidden = []
+    const dustVisible = dust.visible
+    dust.visible = false
     const petalsVisible = mesh.visible
     mesh.visible = false
     for (const part of foliage) if (part.layers.isEnabled(moving)) part.visible = false
@@ -104,6 +106,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight) {
       scene.overrideMaterial = null
       for (const o of hidden) o.visible = true
       for (const part of foliage) part.visible = true
+      dust.visible = dustVisible
       mesh.visible = petalsVisible
       for (const halo of halos) if (halo.layers.isEnabled(moving)) halo.visible = true
     }
@@ -112,13 +115,14 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight) {
   return {
     invalidate() { valid = false },
     release,
-    draw(mesh) {
-      if (!valid) capture(mesh)
+    draw(mesh, dust) {
+      if (!valid) capture(mesh, dust)
       renderer.render(quad, camera)
       renderer.autoClear = false
       const mask = camera.layers.mask
       const background = scene.background
       try {
+        dust.layers.enable(moving)
         mesh.layers.enable(moving)
         camera.layers.set(moving)
         scene.background = null

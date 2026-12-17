@@ -139,7 +139,7 @@ footer button[aria-pressed]::before {
 footer button[aria-pressed='true']::before {
   background: #ffc279;
 }
-@media (max-width: 709px), (max-height: 529px) {
+@media (max-width: 709px), (max-height: 529px), (orientation: portrait) {
   dialog {
     width: min(94vw, 460px);
     margin: auto auto max(10px, env(safe-area-inset-bottom));
@@ -178,9 +178,9 @@ footer button[aria-pressed='true']::before {
 /* Em paisagem, manter as ações acessíveis e rolar apenas a lista se necessário. */
 @media (orientation: landscape) and (max-height: 529px) {
   dialog {
-    width: min(94vw, 640px);
+    width: min(48vw, 340px);
     max-height: none;
-    margin-bottom: max(8px, env(safe-area-inset-bottom));
+    margin: auto max(10px, env(safe-area-inset-right)) auto auto;
   }
   .card {
     display: flex;
@@ -200,11 +200,8 @@ footer button[aria-pressed='true']::before {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-}
-@media (orientation: landscape) and (max-height: 529px) and (min-width: 600px) {
-  nav {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0 10px;
+  dialog::backdrop {
+    background: linear-gradient(90deg, transparent 35%, #0c0b0a88);
   }
   nav span {
     display: none;
