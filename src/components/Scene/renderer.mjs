@@ -6,7 +6,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { prepare } from './coffee.mjs'
 import rig from './rig.json'
 import { navigation, overviewZoom } from './navigation.mjs'
-import { createWindowLight, windowFill } from './windowLight.mjs'
+import { createWindowLight, windowFill, strips } from './windowLight.mjs'
 import { withSakura } from './sakura.mjs'
 import { createFoliage } from './foliage.mjs'
 import { createBackdrop } from './backdrop.mjs'
@@ -396,7 +396,7 @@ void main(){
         uBounce: bounce,
       })
       s.fragmentShader =
-        'uniform highp sampler3D windowLight;uniform vec3 windowTint;uniform sampler2D uContact;uniform float uShelves,uRug,uGround,uOcc,uWide,uFall,uBounce;\n' +
+        strips + 'uniform vec3 windowTint;uniform sampler2D uContact;uniform float uShelves,uRug,uGround,uOcc,uWide,uFall,uBounce;\n' +
         s.fragmentShader.replace(
           '#include <aomap_fragment>',
           '#include <aomap_fragment>\n' + fillCode + windowFill,
@@ -752,6 +752,7 @@ void main(){
     if (ambientOnly && petals && moving) {
       r.info.reset()
       backdrop.draw(petals.mesh, discovery.points)
+      daylight.air(r)
       return
     }
     if (!moving) backdrop.release()
@@ -760,6 +761,7 @@ void main(){
     orientLamps()
     r.info.reset()
     r.render(scene, c)
+    daylight.air(r)
   }
   for (const m of mats) {
     if (m.name.endsWith('Ladrilho')) m.color.multiplyScalar(0.86)
@@ -818,5 +820,5 @@ void main(){
     advance(dt) { foliage.advance(dt); discovery.advance(dt) },
     reset: foliage.reset,
   })
-  return Object.assign(controls, { markAbout: () => discovery.visit('About'), changeLightProfile: foliage.changeProfile })
+  return Object.assign(controls, { markAbout: () => discovery.visit('About'), setHour: foliage.setHour })
 }

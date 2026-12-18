@@ -1,3 +1,4 @@
+import { strips } from './windowLight.mjs'
 import * as T from 'three'
 
 // Cache both light conditions after tone mapping. Only rebuild after a camera or
@@ -35,18 +36,33 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight) {
     }
   }
   const depthOnly = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })
+  const worldFromClip = new T.Matrix4()
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-    uniforms: { sunlight: daylight.amount, lit: { value: null }, image: { value: null }, depth: { value: null } },
+    uniforms: { ...daylight.uniforms, worldFromClip:{value:worldFromClip}, sunlight: daylight.amount, lit: { value: null }, image: { value: null }, depth: { value: null } },
     depthFunc: T.AlwaysDepth,
     vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `
+    fragmentShader: strips + `
+      uniform mat4 worldFromClip;
+      uniform float fade;
       uniform sampler2D image, depth, lit;
       uniform float sunlight;
       void main(){
         ivec2 p = ivec2(gl_FragCoord.xy);
         vec4 a = texelFetch(image,p,0), b = texelFetch(lit,p,0);
-        gl_FragColor = sqrt(mix(a*a,b*b,sunlight));
-        gl_FragDepth = texelFetch(depth,p,0).r;
+        float z = texelFetch(depth,p,0).r;
+        float s = sunlight;
+        if (streak.w > 0. && z < 1. && s > .001) {
+          vec3 ndc = vec3(gl_FragCoord.xy/vec2(textureSize(depth,0)),z)*2.-1.;
+          vec3 wp = (worldFromClip*vec4(ndc,1.)).xyz;
+          float d = wp.z+2.96;
+          vec3 ray = vec3((wp.xy + d*orbit.xy-vec2(1.195,.84))/vec2(1.6,2.),d/6.);
+          if(d>.22 && all(lessThan(abs(ray-.5), vec3(.5)))) {
+            float mask = visibilityAt(ray.xy,d);
+            s *= mix(1.,softness(ray),fade*smoothstep(.0,.35,mask));
+          }
+        }
+        gl_FragColor = sqrt(mix(a*a,b*b,s));
+        gl_FragDepth = z;
       }`,
   }))
   quad.frustumCulled = false
@@ -85,6 +101,9 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight) {
     for (const part of foliage) if (part.layers.isEnabled(moving)) part.visible = false
     separateHalos()
     const current = daylight.amount.value
+    const strength = daylight.uniforms.streak.value.w
+    daylight.uniforms.streak.value.w = 0
+    worldFromClip.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
     try {
       daylight.set(0)
       renderer.render(scene, camera)
@@ -101,6 +120,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight) {
       renderer.render(scene, camera)
       valid = true
     } finally {
+      daylight.uniforms.streak.value.w = strength
       daylight.set(current)
       renderer.setRenderTarget(null)
       scene.overrideMaterial = null

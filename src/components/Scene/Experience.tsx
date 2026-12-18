@@ -1,4 +1,6 @@
 import { bindMedia } from './sound'
+import Period from './Period'
+import { usePeriod } from './usePeriod'
 import Mute from './Mute'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Cafe, Phase } from './renderer.mjs'
@@ -24,6 +26,7 @@ export default function Experience() {
 
   const canvas = useRef<HTMLCanvasElement>(null)
   const [cafe, setCafe] = useState<Cafe>()
+  const period = usePeriod(cafe)
   const [section, setSection] = useState<string | null>(null)
   const [view, setView] = useState<View>('starting')
   const [eco, setEco] = useState(false)
@@ -124,7 +127,12 @@ export default function Experience() {
           {failed && <button onClick={() => location.reload()}>{t.retry}</button>}
         </div>
       )}
-      {(!section || section === 'Projects') && <Mute locale={locale} />}
+      {view === 'ready' && (!section || section === 'Projects') && (
+        <>
+          <Period locale={locale} {...period} />
+          <Mute locale={locale} />
+        </>
+      )}
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak cafe={cafe} section={section} locale={locale} change={change}
           eco={eco} setEco={setEco} go={cafe ? cafe.go : setSection} />
