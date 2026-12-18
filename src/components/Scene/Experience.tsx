@@ -1,8 +1,7 @@
 import './diagnostic.css'
-import { bindMedia } from './sound'
 import Period from './Period'
 import { usePeriod } from './usePeriod'
-import Radio from './Radio.tsx'
+import NativeRadio from './NativeRadio'
 import Mute from './Mute'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Cafe, Phase } from './renderer.mjs'
@@ -40,7 +39,6 @@ type View = Phase | 'recovering' | 'ready' | Failure
 export default function Experience() {
   const [locale, change] = useState(initialLanguage)
   const t = copy[locale]
-  useEffect(bindMedia, [])
   useEffect(() => {
     document.documentElement.lang = locale
     try { localStorage.setItem('coffee.language', locale) } catch { /* Session only */ }
@@ -51,9 +49,6 @@ export default function Experience() {
   const period = usePeriod(cafe)
   const [section, setSection] = useState<string | null>(null)
   const [view, setView] = useState<View>('starting')
-  const [safe, setSafe] = useState(safeSession)
-  const [manualRadio] = useState(() => Math.min(innerWidth, innerHeight) <= 600 ||
-    (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches))
   const [diagnostic, setDiagnostic] = useState<string[]>([])
   const [eco, setEco] = useState(safeSession)
   const changeEco = (value: boolean) => {
@@ -78,7 +73,7 @@ export default function Experience() {
     let history = previousReport()
     function record(reason: string, error?: unknown) {
       const model = el.dataset.model ?? 'init'
-      const radio = document.querySelector('.radio footer [role=status]')?.textContent ?? 'off'
+      const radio = document.querySelector('audio')?.paused ? 'paused' : 'active'
       const detail = error instanceof Error
         ? [error.message, error.cause instanceof Error && error.cause.message].filter(Boolean).join(' · ')
         : String(error || '')
@@ -87,7 +82,7 @@ export default function Experience() {
         new Date().toTimeString().slice(0,8) + ' · ' + reason,
         clean,
         [phase, target, el.dataset.frame, el.dataset.zoom].filter(Boolean).join(' · '),
-        model + ' · ' + el.width + '×' + el.height + ' · YT ' + radio,
+        model + ' · ' + el.width + '×' + el.height + ' · R2 ' + radio,
       ]
       history = [lines.filter(Boolean).join('\n'), ...history].slice(0,3)
       setDiagnostic(history)
@@ -96,7 +91,6 @@ export default function Experience() {
 
     function protect() {
       rememberSafe(true)
-      setSafe(true)
       setEco(true)
     }
 
@@ -221,7 +215,7 @@ export default function Experience() {
           <Mute locale={locale} />
         </>
       )}
-      {view === 'ready' && cafe && <Radio cafe={cafe} autoOpen={!safe && !manualRadio} locale={locale} hidden={!!section && section !== 'Projects'} />}
+      <NativeRadio ready={view === 'ready'} locale={locale} hidden={!!section && section !== 'Projects'} />
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak cafe={cafe} section={section} locale={locale} change={change}
           eco={eco} setEco={changeEco} go={cafe ? cafe.go : setSection} />

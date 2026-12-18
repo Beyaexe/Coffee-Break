@@ -43,7 +43,7 @@ const skills = [
 const languages = [
   ['Português','Portuguese','ポルトガル語','Nativo','Native','母語'],
   ['Inglês','English','英語','Avançado','Advanced','上級'],
-  ['Japonês','Japanese','日本語','Básico (N5) · Cerca de 50 kanji aprendidos. Curso em andamento.',
+  ['Japonês','Japanese','日本語','Básico (N5) · Cerca de 50 kanji aprendidos. Estudos em andamento.',
     'Basic (N5) · About 50 kanji learned. Currently studying Japanese.',
     '初級（N5相当）・漢字を約50字習得。現在も学習中です。']
 ]
