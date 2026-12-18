@@ -1,9 +1,10 @@
+import tracks from './classicTracks.json'
 import { isMuted, onSoundChange, setBlocked, toggleMute } from './sound'
 
 export const playlist = 'PLYcMfEx1O5bCqQrbSKg396YgjFjIVRl0D'
 export type Status = 'loading' | 'starting' | 'playing' | 'paused' | 'blocked' | 'muted' | 'network' | 'unavailable'
 type Player = {
-  cuePlaylist(options: { listType: string, list: string }): void
+  cuePlaylist(ids: string[]): void
   getPlaylist(): string[] | undefined
   setShuffle(enabled: boolean): void
   setLoop(enabled: boolean): void
@@ -108,7 +109,7 @@ export function connectRadio(container: HTMLElement, report: (state: Status) => 
     return count
   }
   function start() {
-    if (failed || !ready || !player || !canPlay() || !wantsPlay || blocked || isMuted()) return
+    if (failed || !ready || !cued || !player || !canPlay() || !wantsPlay || blocked || isMuted()) return
     const count = shuffle()
     attempted = true
     report('starting')
@@ -129,6 +130,7 @@ export function connectRadio(container: HTMLElement, report: (state: Status) => 
   function stateChanged(code: number) {
     if (destroyed || failed || !player) return
     if (code === 5) {
+      if (!player.getPlaylist()?.length) return
       cued = true
       clearTimeout(timer)
       shuffle()
@@ -143,7 +145,7 @@ export function connectRadio(container: HTMLElement, report: (state: Status) => 
       shuffle()
       if (isMuted()) player.mute()
       report(isMuted() || player.isMuted() ? 'muted' : 'playing')
-    } else if (code === 2 && !blocked) {
+    } else if (code === 2 && !blocked && attempted) {
       clearTimeout(timer)
       wantsPlay = false
       report('paused')
@@ -178,14 +180,16 @@ export function connectRadio(container: HTMLElement, report: (state: Status) => 
     watch()
     player = new api.Player(mount, {
       width:'100%',height:'100%',
-      playerVars:{origin:location.origin,playsinline:1,controls:1,autoplay:0,listType:'playlist',list:playlist},
+      // Bootstrap a visible video, then cue the public track IDs. Loading
+      // the collection by list ID alone can fail before the queue exists.
+      videoId: tracks[0],
+      playerVars:{origin:location.origin,playsinline:1,controls:1,autoplay:0},
       events:{
         onReady() {
           if (!player || destroyed) return
           ready = true
           if (isMuted()) player.mute()
-          if (player.getPlaylist()?.length) stateChanged(5)
-          else player.cuePlaylist({listType:'playlist',list:playlist})
+          player.cuePlaylist([...tracks])
         },
         onStateChange: ({data}:{data:number}) => stateChanged(data),
         onAutoplayBlocked: denied,
