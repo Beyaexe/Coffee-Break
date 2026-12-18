@@ -162,7 +162,9 @@ export function connectRadio(container: HTMLElement, report: (state: Status) => 
       else report(player.getPlayerState() === 1 ? 'playing' : 'paused')
     }
   })
+  let started = false
   const check = () => {
+    if (canPlay() && !started) load()
     if (!canPlay()) {
       if (!failed && ready && attempted && wantsPlay) pause()
     } else if (ready && !attempted && wantsPlay && cued) start()
@@ -173,39 +175,45 @@ export function connectRadio(container: HTMLElement, report: (state: Status) => 
   }, {threshold:[0,.51,1]})
   observer.observe(container)
   document.addEventListener('visibilitychange', check)
-  youtube().then(api => {
+  // Start the external player only once the visible container has been laid out.
+
+  function load() {
+    if (started || !canPlay()) return
+    started = true
+    youtube().then(api => {
     if (destroyed) return
-    const mount = document.createElement('div')
-    container.replaceChildren(mount)
-    watch()
-    player = new api.Player(mount, {
-      width:'100%',height:'100%',
-      // Bootstrap a visible video, then cue the public track IDs. Loading
-      // the collection by list ID alone can fail before the queue exists.
-      videoId: tracks[0],
-      playerVars:{origin:location.origin,playsinline:1,controls:1,autoplay:0},
-      events:{
-        onReady() {
-          if (!player || destroyed) return
-          ready = true
-          if (isMuted()) player.mute()
-          player.cuePlaylist([...tracks])
+      const mount = document.createElement('div')
+      container.replaceChildren(mount)
+      watch()
+      player = new api.Player(mount, {
+        width:'100%',height:'100%',
+        // Bootstrap a visible video, then cue the public track IDs. Loading
+        // the collection by list ID alone can fail before the queue exists.
+        videoId: tracks[0],
+        playerVars:{origin:location.origin,playsinline:1,controls:1,autoplay:0},
+        events:{
+          onReady() {
+            if (!player || destroyed) return
+            ready = true
+            if (isMuted()) player.mute()
+            player.cuePlaylist([...tracks])
+          },
+          onStateChange: ({data}:{data:number}) => stateChanged(data),
+          onAutoplayBlocked: denied,
+          onError({data}: {data:number}) {
+            if (destroyed || failed) return
+            const count = player?.getPlaylist()?.length ?? 0
+            if (player && wantsPlay && canPlay() && [100,101,150].includes(data) &&
+                skipped < Math.min(3,count-1)) {
+              skipped++
+              watch()
+              player.nextVideo()
+            } else fail('unavailable')
+          },
         },
-        onStateChange: ({data}:{data:number}) => stateChanged(data),
-        onAutoplayBlocked: denied,
-        onError({data}: {data:number}) {
-          if (destroyed || failed) return
-          const count = player?.getPlaylist()?.length ?? 0
-          if (player && wantsPlay && canPlay() && [100,101,150].includes(data) &&
-              skipped < Math.min(3,count-1)) {
-            skipped++
-            watch()
-            player.nextVideo()
-          } else fail('unavailable')
-        },
-      },
-    })
-  }).catch(() => fail('network'))
+      })
+    }).catch(() => fail('network'))
+  }
   return {play,pause,check,dispose() {
     destroyed = true
     clearTimeout(timer)

@@ -4,6 +4,7 @@ export interface Cafe {
   go(name: string | null): void
   markAbout(): void
   overview(): void
+  radioActive(value: boolean): void
   economy(value: boolean): void
 }
 export function mountCafe(
@@ -11,4 +12,5 @@ export function mountCafe(
   status: (message: Phase) => void,
   select: (name: string | null) => void,
   signal: AbortSignal,
+  reduced?: boolean,
 ): Promise<Cafe>

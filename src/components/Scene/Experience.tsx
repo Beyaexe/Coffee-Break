@@ -13,6 +13,18 @@ function initialLanguage(): Locale {
   catch { return 'pt-BR' }
 }
 
+// Keep a failed tab from restarting both WebGL and a video decoder on retry.
+const safeKey = 'coffee-break.graphics.safe'
+function safeSession() {
+  try { return sessionStorage.getItem(safeKey) === '1' } catch { return false }
+}
+function rememberSafe(value: boolean) {
+  try {
+    if (value) sessionStorage.setItem(safeKey, '1')
+    else sessionStorage.removeItem(safeKey)
+  } catch { /* React state still covers in-page recovery. */ }
+}
+
 type Failure = 'network' | 'init' | 'load' | 'gpu'
 type View = Phase | 'recovering' | 'ready' | Failure
 
@@ -30,9 +42,14 @@ export default function Experience() {
   const period = usePeriod(cafe)
   const [section, setSection] = useState<string | null>(null)
   const [view, setView] = useState<View>('starting')
-  const [eco, setEco] = useState(false)
+  const [safe, setSafe] = useState(safeSession)
+  const [eco, setEco] = useState(safeSession)
+  const changeEco = (value: boolean) => {
+    setEco(value)
+    if (!value) rememberSafe(false)
+  }
   const resume = useEffectEvent((api: Cafe) => {
-    if (eco) api.economy(true)
+    api.economy(true)
     if (section) api.go(section)
   })
 
@@ -41,10 +58,17 @@ export default function Experience() {
     let attempt = new AbortController()
     let waiting = false
     let timer: number | undefined
-    let lastRecovery = -Infinity
+    let recovered = false
     let stopped = false
 
+    function protect() {
+      rememberSafe(true)
+      setSafe(true)
+      setEco(true)
+    }
+
     function fail(kind: Failure, error: unknown) {
+      if (kind === 'gpu') protect()
       console.error('[Coffee Break]', kind, error)
       attempt.abort()
       setCafe(undefined)
@@ -54,17 +78,21 @@ export default function Experience() {
     function lost(event?: Event) {
       event?.preventDefault()
       if (stopped || waiting) return
+      protect()
       waiting = true
       attempt.abort()
       setCafe(undefined)
-      if (performance.now() - lastRecovery < 30000) {
+      if (recovered) {
         stopped = true
         fail('gpu', 'Repeated WebGL loss')
         return
       }
       setView('recovering')
       timer = window.setTimeout(() => {
-        if (waiting) setView('gpu')
+        if (waiting) {
+          stopped = true
+          fail('gpu', 'WebGL restoration timeout')
+        }
       }, 12000)
     }
 
@@ -74,12 +102,13 @@ export default function Experience() {
       try {
         const { mountCafe } = await import('./renderer.mjs')
         signal.throwIfAborted()
+        const reduced = rebuilding || safeSession()
         const api = await mountCafe(el, next => {
           phase = next
           if (!signal.aborted && !rebuilding) setView(next)
-        }, setSection, signal)
+        }, setSection, signal, reduced)
         if (signal.aborted) return
-        if (rebuilding) resume(api)
+        if (reduced) resume(api)
         setCafe(api)
         setView('ready')
       } catch (error) {
@@ -99,7 +128,7 @@ export default function Experience() {
       if (!waiting || stopped) return
       waiting = false
       window.clearTimeout(timer)
-      lastRecovery = performance.now()
+      recovered = true
       attempt = new AbortController()
       setView('recovering')
       void start(true)
@@ -134,10 +163,10 @@ export default function Experience() {
           <Mute locale={locale} />
         </>
       )}
-      {view === 'ready' && <Radio locale={locale} hidden={!!section && section !== 'Projects'} />}
+      {view === 'ready' && cafe && <Radio cafe={cafe} autoOpen={!safe} locale={locale} hidden={!!section && section !== 'Projects'} />}
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak cafe={cafe} section={section} locale={locale} change={change}
-          eco={eco} setEco={setEco} go={cafe ? cafe.go : setSection} />
+          eco={eco} setEco={changeEco} go={cafe ? cafe.go : setSection} />
       )}
     </>
   )

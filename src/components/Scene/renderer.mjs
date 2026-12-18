@@ -14,13 +14,13 @@ import { createDiscovery } from './discovery.mjs'
 import { installPetals } from './petals.mjs'
 
 // Um renderizador por canvas. O cancelamento libera os recursos ao desmontar a cena.
-export async function mountCafe(canvas, status, select, signal) {
-  const context = canvas.getContext('webgl2', { antialias: true, stencil: true }) ??
-    canvas.getContext('webgl2', { antialias: true })
+export async function mountCafe(canvas, status, select, signal, reduced = false) {
+  const context = canvas.getContext('webgl2', { antialias: !reduced, stencil: true }) ??
+    canvas.getContext('webgl2', { antialias: !reduced })
   if (!context)
     throw Error('Ative o WebGL 2 para visitar a cafeteria.')
   const stencil = !!context.getContextAttributes()?.stencil
-  const r = new T.WebGLRenderer({ canvas, context, antialias: true, stencil })
+  const r = new T.WebGLRenderer({ canvas, context, antialias: !reduced, stencil })
   const gl = r.getContext(),
     scene = new T.Scene()
   const cleanup = []
@@ -99,13 +99,14 @@ export async function mountCafe(canvas, status, select, signal) {
   ctl.target.copy(target)
   ctl.update()
   ctl.enabled = false
-  let eco = false
+  let eco = reduced
+  let radioActive = !reduced
   function fitStage() {
     const width = Math.max(1, canvas.clientWidth),
       height = Math.max(1, canvas.clientHeight)
     const compact = Math.min(width, height) <= 600
     const limit = eco ? 720 : compact ? 960 : 1320
-    const pixels = eco ? 322000 : compact ? 610000 : 1080000
+    const pixels = eco ? 322000 : compact ? (radioActive ? 460000 : 610000) : 1080000
     const scale = Math.min(
       devicePixelRatio,
       compact ? 2 : 3,
@@ -240,7 +241,7 @@ export async function mountCafe(canvas, status, select, signal) {
       )
       scene.add(light.target)
       light.castShadow = true
-      light.shadow.mapSize.setScalar(1024)
+      light.shadow.mapSize.setScalar(reduced ? 512 : 1024)
       light.shadow.normalBias = 0.009
       light.shadow.bias = -0.0003
     } else light = new T.PointLight(col, power)
@@ -820,5 +821,14 @@ void main(){
     advance(dt) { foliage.advance(dt); discovery.advance(dt) },
     reset: foliage.reset,
   })
-  return Object.assign(controls, { markAbout: () => discovery.visit('About'), setHour: foliage.setHour })
+  function setRadioActive(value) {
+    if (signal.aborted || value === radioActive) return
+    radioActive = value
+    if (!eco && Math.min(canvas.clientWidth, canvas.clientHeight) <= 600) {
+      backdrop.release()
+      fitStage()
+      controls.invalidate()
+    }
+  }
+  return Object.assign(controls, { radioActive: setRadioActive, markAbout: () => discovery.visit('About'), setHour: foliage.setHour })
 }
