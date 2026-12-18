@@ -1,0 +1,1064 @@
+[
+  {
+    "id": "001",
+    "title": "Hey Jude (Remastered 2015)",
+    "artist": "The Beatles",
+    "album": "1",
+    "duration": 425.653,
+    "src": "tracks/001.m4a",
+    "cover": "covers/001.webp"
+  },
+  {
+    "id": "002",
+    "title": "I'm a Believer (2006 Remaster)",
+    "artist": "The Monkees",
+    "album": "More of The Monkees",
+    "duration": 167.373,
+    "src": "tracks/002.m4a",
+    "cover": "covers/002.webp"
+  },
+  {
+    "id": "003",
+    "title": "Build Me Up Buttercup (Mono)",
+    "artist": "The Foundations",
+    "album": "From the Foundations",
+    "duration": 177.52,
+    "src": "tracks/003.m4a",
+    "cover": "covers/003.webp"
+  },
+  {
+    "id": "004",
+    "title": "Ain't No Mountain High Enough",
+    "artist": "Marvin Gaye, Tammi Terrell",
+    "album": "United",
+    "duration": 151.667,
+    "src": "tracks/004.m4a",
+    "cover": "covers/004.webp"
+  },
+  {
+    "id": "005",
+    "title": "Here Comes The Sun (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Abbey Road",
+    "duration": 185.733,
+    "src": "tracks/005.m4a",
+    "cover": "covers/005.webp"
+  },
+  {
+    "id": "006",
+    "title": "You're My Best Friend (Remastered 2011)",
+    "artist": "Queen",
+    "album": "A Night at the Opera",
+    "duration": 172.617,
+    "src": "tracks/006.m4a",
+    "cover": "covers/006.webp"
+  },
+  {
+    "id": "007",
+    "title": "September",
+    "artist": "Earth, Wind & Fire",
+    "album": "September",
+    "duration": 215.08,
+    "src": "tracks/007.m4a",
+    "cover": "covers/007.webp"
+  },
+  {
+    "id": "008",
+    "title": "Stayin' Alive",
+    "artist": "Bee Gees",
+    "album": "How Can You Mend A Broken Heart",
+    "duration": 285.373,
+    "src": "tracks/008.m4a",
+    "cover": "covers/008.webp"
+  },
+  {
+    "id": "009",
+    "title": "Dancing Queen",
+    "artist": "ABBA",
+    "album": "Arrival",
+    "duration": 230.4,
+    "src": "tracks/009.m4a",
+    "cover": "covers/009.webp"
+  },
+  {
+    "id": "010",
+    "title": "Don't Stop Me Now (Remastered 2011)",
+    "artist": "Queen",
+    "album": "Jazz",
+    "duration": 209.467,
+    "src": "tracks/010.m4a",
+    "cover": "covers/010.webp"
+  },
+  {
+    "id": "011",
+    "title": "Don't Stop Believin' (2022 Remaster)",
+    "artist": "Journey",
+    "album": "Escape",
+    "duration": 249.6,
+    "src": "tracks/011.m4a",
+    "cover": "covers/011.webp"
+  },
+  {
+    "id": "012",
+    "title": "Eye of the Tiger",
+    "artist": "Survivor",
+    "album": "Eye Of The Tiger",
+    "duration": 243.773,
+    "src": "tracks/012.m4a",
+    "cover": "covers/012.webp"
+  },
+  {
+    "id": "013",
+    "title": "Knockin' On Heaven's Door",
+    "artist": "Bob Dylan",
+    "album": "Pat Garrett & Billy The Kid",
+    "duration": 149.88,
+    "src": "tracks/013.m4a",
+    "cover": "covers/013.webp"
+  },
+  {
+    "id": "014",
+    "title": "All My Loving (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "With The Beatles",
+    "duration": 127.853,
+    "src": "tracks/014.m4a",
+    "cover": "covers/014.webp"
+  },
+  {
+    "id": "015",
+    "title": "Let It Be (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Let It Be",
+    "duration": 243.027,
+    "src": "tracks/015.m4a",
+    "cover": "covers/015.webp"
+  },
+  {
+    "id": "016",
+    "title": "Something (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Abbey Road",
+    "duration": 182.293,
+    "src": "tracks/016.m4a",
+    "cover": "covers/016.webp"
+  },
+  {
+    "id": "017",
+    "title": "Have You Ever Seen The Rain",
+    "artist": "Creedence Clearwater Revival",
+    "album": "Pendulum",
+    "duration": 160.133,
+    "src": "tracks/017.m4a",
+    "cover": "covers/017.webp"
+  },
+  {
+    "id": "018",
+    "title": "All You Need Is Love (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Magical Mystery Tour",
+    "duration": 230.387,
+    "src": "tracks/018.m4a",
+    "cover": "covers/018.webp"
+  },
+  {
+    "id": "019",
+    "title": "Every Breath You Take",
+    "artist": "The Police",
+    "album": "Synchronicity",
+    "duration": 253.92,
+    "src": "tracks/019.m4a",
+    "cover": "covers/019.webp"
+  },
+  {
+    "id": "020",
+    "title": "Yesterday (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Help!",
+    "duration": 125.667,
+    "src": "tracks/020.m4a",
+    "cover": "covers/020.webp"
+  },
+  {
+    "id": "021",
+    "title": "Losing My Religion",
+    "artist": "R.E.M.",
+    "album": "Out Of Time",
+    "duration": 268.427,
+    "src": "tracks/021.m4a",
+    "cover": "covers/021.webp"
+  },
+  {
+    "id": "022",
+    "title": "I Want To Hold Your Hand (Remastered 2015)",
+    "artist": "The Beatles",
+    "album": "1",
+    "duration": 145.747,
+    "src": "tracks/022.m4a",
+    "cover": "covers/022.webp"
+  },
+  {
+    "id": "023",
+    "title": "Sultans Of Swing",
+    "artist": "Dire Straits",
+    "album": "The Best Of Dire Straits & Mark Knopfler - Private Investigations",
+    "duration": 348.52,
+    "src": "tracks/023.m4a",
+    "cover": "covers/023.webp"
+  },
+  {
+    "id": "024",
+    "title": "Love Me Do (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Please Please Me",
+    "duration": 141.693,
+    "src": "tracks/024.m4a",
+    "cover": "covers/024.webp"
+  },
+  {
+    "id": "025",
+    "title": "Happy Together",
+    "artist": "The Turtles",
+    "album": "Happy Together",
+    "duration": 176.293,
+    "src": "tracks/025.m4a",
+    "cover": "covers/025.webp"
+  },
+  {
+    "id": "026",
+    "title": "Under Pressure (2017 Remaster)",
+    "artist": "Queen, David Bowie",
+    "album": "A New Career in a New Town (1977 - 1982)",
+    "duration": 248.72,
+    "src": "tracks/026.m4a",
+    "cover": "covers/026.webp"
+  },
+  {
+    "id": "027",
+    "title": "Help! (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Help!",
+    "duration": 139.56,
+    "src": "tracks/027.m4a",
+    "cover": "covers/027.webp"
+  },
+  {
+    "id": "028",
+    "title": "A Hard Day's Night (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "A Hard Day's Night",
+    "duration": 154.2,
+    "src": "tracks/028.m4a",
+    "cover": "covers/028.webp"
+  },
+  {
+    "id": "029",
+    "title": "Sweet Home Alabama",
+    "artist": "Lynyrd Skynyrd",
+    "album": "Second Helping",
+    "duration": 283.8,
+    "src": "tracks/029.m4a",
+    "cover": "covers/029.webp"
+  },
+  {
+    "id": "030",
+    "title": "Golden Slumbers (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Abbey Road",
+    "duration": 91.76,
+    "src": "tracks/030.m4a",
+    "cover": "covers/030.webp"
+  },
+  {
+    "id": "031",
+    "title": "I Saw Her Standing There (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Please Please Me",
+    "duration": 173.947,
+    "src": "tracks/031.m4a",
+    "cover": "covers/031.webp"
+  },
+  {
+    "id": "032",
+    "title": "Bohemian Rhapsody",
+    "artist": "Queen",
+    "album": "A Night at the Opera",
+    "duration": 359.491,
+    "src": "tracks/032.m4a",
+    "cover": "covers/032.webp"
+  },
+  {
+    "id": "033",
+    "title": "Twist And Shout (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "Please Please Me",
+    "duration": 155.227,
+    "src": "tracks/033.m4a",
+    "cover": "covers/033.webp"
+  },
+  {
+    "id": "034",
+    "title": "Gimme! Gimme! Gimme! (A Man After Midnight)",
+    "artist": "ABBA",
+    "album": "Voulez-Vous",
+    "duration": 292.613,
+    "src": "tracks/034.m4a",
+    "cover": "covers/034.webp"
+  },
+  {
+    "id": "035",
+    "title": "I Don't Want to Talk About It",
+    "artist": "Rod Stewart",
+    "album": "Some Guys Have All the Luck",
+    "duration": 292.187,
+    "src": "tracks/035.m4a",
+    "cover": "covers/035.webp"
+  },
+  {
+    "id": "036",
+    "title": "Hold the Line",
+    "artist": "Toto",
+    "album": "Toto",
+    "duration": 235.547,
+    "src": "tracks/036.m4a",
+    "cover": "covers/036.webp"
+  },
+  {
+    "id": "037",
+    "title": "Johnny B. Goode",
+    "artist": "Chuck Berry",
+    "album": "Berry Is On Top",
+    "duration": 161.56,
+    "src": "tracks/037.m4a",
+    "cover": "covers/037.webp"
+  },
+  {
+    "id": "038",
+    "title": "Immigrant Song (Remaster)",
+    "artist": "Led Zeppelin",
+    "album": "Led Zeppelin III",
+    "duration": 146.25,
+    "src": "tracks/038.m4a",
+    "cover": "covers/038.webp"
+  },
+  {
+    "id": "039",
+    "title": "I Love Rock 'N Roll",
+    "artist": "Joan Jett & the Blackhearts",
+    "album": "I Love Rock 'N Roll",
+    "duration": 177.795,
+    "src": "tracks/039.m4a",
+    "cover": "covers/039.webp"
+  },
+  {
+    "id": "040",
+    "title": "Paint It, Black (Mono)",
+    "artist": "The Rolling Stones",
+    "album": "The Rolling Stones In Mono",
+    "duration": 204.48,
+    "src": "tracks/040.m4a",
+    "cover": "covers/040.webp"
+  },
+  {
+    "id": "041",
+    "title": "Blue Suede Shoes",
+    "artist": "Elvis Presley",
+    "album": "Elvis Presley",
+    "duration": 119.2,
+    "src": "tracks/041.m4a",
+    "cover": "covers/041.webp"
+  },
+  {
+    "id": "042",
+    "title": "Get Up I Feel Like Being Like A Sex Machine, Pts. 1 & 2",
+    "artist": "James Brown, The Original J.B.s",
+    "album": "70's Funk Classics",
+    "duration": 318.8,
+    "src": "tracks/042.m4a",
+    "cover": "covers/042.webp"
+  },
+  {
+    "id": "043",
+    "title": "Hit the Road Jack",
+    "artist": "Ray Charles",
+    "album": "True Genius",
+    "duration": 119.88,
+    "src": "tracks/043.m4a",
+    "cover": "covers/043.webp"
+  },
+  {
+    "id": "044",
+    "title": "Another One Bites the Dust",
+    "artist": "Queen",
+    "album": "The Game",
+    "duration": 218.871,
+    "src": "tracks/044.m4a",
+    "cover": "covers/044.webp"
+  },
+  {
+    "id": "045",
+    "title": "Can't Help Falling in Love",
+    "artist": "Elvis Presley",
+    "album": "Blue Hawaii",
+    "duration": 182.36,
+    "src": "tracks/045.m4a",
+    "cover": "covers/045.webp"
+  },
+  {
+    "id": "046",
+    "title": "House of the Rising Sun",
+    "artist": "The Animals",
+    "album": "Most of the Animals",
+    "duration": 269.907,
+    "src": "tracks/046.m4a",
+    "cover": "covers/046.webp"
+  },
+  {
+    "id": "047",
+    "title": "Tutti Frutti",
+    "artist": "Little Richard",
+    "album": "Deluxe: Greatest Hits - Little Richard",
+    "duration": 148.613,
+    "src": "tracks/047.m4a",
+    "cover": "covers/047.webp"
+  },
+  {
+    "id": "048",
+    "title": "Hound Dog",
+    "artist": "Elvis Presley",
+    "album": "Elvis 30 #1 Hits",
+    "duration": 133.293,
+    "src": "tracks/048.m4a",
+    "cover": "covers/048.webp"
+  },
+  {
+    "id": "049",
+    "title": "I Ain't Got Nobody",
+    "artist": "Louis Armstrong and The All Stars",
+    "album": "Satchmo Plays King Oliver",
+    "duration": 236.506,
+    "src": "tracks/049.m4a",
+    "cover": "covers/049.webp"
+  },
+  {
+    "id": "050",
+    "title": "Medley: Just A Gigolo / I Ain't Got Nobody (And Nobody Cares For Me) (Remastered 1996)",
+    "artist": "Louis Prima, The Witnesses, Sam Butera And The Witnesses",
+    "album": "Wild, Cool & Swingin'",
+    "duration": 282.707,
+    "src": "tracks/050.m4a",
+    "cover": "covers/050.webp"
+  },
+  {
+    "id": "051",
+    "title": "Stand By Me",
+    "artist": "Ben E. King",
+    "album": "Don't Play That Song",
+    "duration": 180.056,
+    "src": "tracks/051.m4a",
+    "cover": "covers/051.webp"
+  },
+  {
+    "id": "052",
+    "title": "Little Wing",
+    "artist": "The Jimi Hendrix Experience",
+    "album": "Axis: Bold As Love",
+    "duration": 145.747,
+    "src": "tracks/052.m4a",
+    "cover": "covers/052.webp"
+  },
+  {
+    "id": "053",
+    "title": "Take on Me",
+    "artist": "a-ha",
+    "album": "Hunting High and Low",
+    "duration": 225.28,
+    "src": "tracks/053.m4a",
+    "cover": "covers/053.webp"
+  },
+  {
+    "id": "054",
+    "title": "Sweet Dreams (Are Made of This) (2005 Remaster)",
+    "artist": "Eurythmics, Annie Lennox, Dave Stewart",
+    "album": "Ultimate Collection",
+    "duration": 216.88,
+    "src": "tracks/054.m4a",
+    "cover": "covers/054.webp"
+  },
+  {
+    "id": "055",
+    "title": "Physical (Remastered 2021)",
+    "artist": "Olivia Newton-John",
+    "album": "Physical",
+    "duration": 225.993,
+    "src": "tracks/055.m4a",
+    "cover": "covers/055.webp"
+  },
+  {
+    "id": "056",
+    "title": "Maniac",
+    "artist": "Michael Sembello",
+    "album": "Flashdance",
+    "duration": 244.707,
+    "src": "tracks/056.m4a",
+    "cover": "covers/056.webp"
+  },
+  {
+    "id": "057",
+    "title": "Conga!",
+    "artist": "Miami Sound Machine",
+    "album": "The Very Best Of Gloria Estefan (English Version)",
+    "duration": 252.933,
+    "src": "tracks/057.m4a",
+    "cover": "covers/057.webp"
+  },
+  {
+    "id": "058",
+    "title": "Girls Just Want to Have Fun",
+    "artist": "Cyndi Lauper",
+    "album": "Fantastic 80's",
+    "duration": 228.667,
+    "src": "tracks/058.m4a",
+    "cover": "covers/058.webp"
+  },
+  {
+    "id": "059",
+    "title": "Dancing In the Dark",
+    "artist": "Bruce Springsteen",
+    "album": "Born In The U.S.A.",
+    "duration": 239.733,
+    "src": "tracks/059.m4a",
+    "cover": "covers/059.webp"
+  },
+  {
+    "id": "060",
+    "title": "Take My Breath Away (Love Theme from \"Top Gun\")",
+    "artist": "Berlin",
+    "album": "TOP GUN/SOUNDTRACK",
+    "duration": 251.733,
+    "src": "tracks/060.m4a",
+    "cover": "covers/060.webp"
+  },
+  {
+    "id": "061",
+    "title": "Oh, Pretty Woman",
+    "artist": "Roy Orbison",
+    "album": "Oh, Pretty Woman",
+    "duration": 178.933,
+    "src": "tracks/061.m4a",
+    "cover": "covers/061.webp"
+  },
+  {
+    "id": "062",
+    "title": "(I Can't Get No) Satisfaction (Mono)",
+    "artist": "The Rolling Stones",
+    "album": "Out Of Our Heads",
+    "duration": 222.813,
+    "src": "tracks/062.m4a",
+    "cover": "covers/062.webp"
+  },
+  {
+    "id": "063",
+    "title": "I Want To Break Free",
+    "artist": "Queen",
+    "album": "Pride – Music From And Inspired By The Motion Picture",
+    "duration": 263.133,
+    "src": "tracks/063.m4a",
+    "cover": "covers/063.webp"
+  },
+  {
+    "id": "064",
+    "title": "Suspicious Minds",
+    "artist": "Elvis Presley",
+    "album": "From Elvis in Memphis",
+    "duration": 261.28,
+    "src": "tracks/064.m4a",
+    "cover": "covers/064.webp"
+  },
+  {
+    "id": "065",
+    "title": "Jailhouse Rock",
+    "artist": "Elvis Presley",
+    "album": "Platinum - A Life In Music",
+    "duration": 146.933,
+    "src": "tracks/065.m4a",
+    "cover": "covers/065.webp"
+  },
+  {
+    "id": "066",
+    "title": "Burning Love",
+    "artist": "Elvis Presley",
+    "album": "Elvis (Fool)",
+    "duration": 170.293,
+    "src": "tracks/066.m4a",
+    "cover": "covers/066.webp"
+  },
+  {
+    "id": "067",
+    "title": "Fly Me To The Moon (2008 Remastered)",
+    "artist": "Frank Sinatra, Count Basie And His Orchestra",
+    "album": "Nothing But The Best",
+    "duration": 147.52,
+    "src": "tracks/067.m4a",
+    "cover": "covers/067.webp"
+  },
+  {
+    "id": "068",
+    "title": "My Way",
+    "artist": "Frank Sinatra",
+    "album": "My Way",
+    "duration": 276.8,
+    "src": "tracks/068.m4a",
+    "cover": "covers/068.webp"
+  },
+  {
+    "id": "069",
+    "title": "The World We Knew (Over And Over)",
+    "artist": "Frank Sinatra",
+    "album": "The World We Knew",
+    "duration": 167.053,
+    "src": "tracks/069.m4a",
+    "cover": "covers/069.webp"
+  },
+  {
+    "id": "070",
+    "title": "That's Life",
+    "artist": "Frank Sinatra",
+    "album": "That's Life",
+    "duration": 187.04,
+    "src": "tracks/070.m4a",
+    "cover": "covers/070.webp"
+  },
+  {
+    "id": "071",
+    "title": "Strangers In The Night",
+    "artist": "Frank Sinatra",
+    "album": "Strangers In The Night",
+    "duration": 157.867,
+    "src": "tracks/071.m4a",
+    "cover": "covers/071.webp"
+  },
+  {
+    "id": "072",
+    "title": "Young Turks",
+    "artist": "Rod Stewart",
+    "album": "Storyteller - The Complete Anthology: 1964 - 1990",
+    "duration": 303.533,
+    "src": "tracks/072.m4a",
+    "cover": "covers/072.webp"
+  },
+  {
+    "id": "073",
+    "title": "A Horse with No Name",
+    "artist": "America",
+    "album": "70s: The Collection",
+    "duration": 252.24,
+    "src": "tracks/073.m4a",
+    "cover": "covers/073.webp"
+  },
+  {
+    "id": "074",
+    "title": "La vie en rose",
+    "artist": "Louis Armstrong And His Orchestra",
+    "album": "The Very Best Of Louis Armstrong",
+    "duration": 204.267,
+    "src": "tracks/074.m4a",
+    "cover": "covers/074.webp"
+  },
+  {
+    "id": "075",
+    "title": "It's Not Unusual",
+    "artist": "Tom Jones",
+    "album": "Along Came Jones",
+    "duration": 119.8,
+    "src": "tracks/075.m4a",
+    "cover": "covers/075.webp"
+  },
+  {
+    "id": "076",
+    "title": "Just the Two of Us (Edit)",
+    "artist": "Grover Washington， Jr., Bill Withers",
+    "album": "Lean on Me: The Best of Bill Withers",
+    "duration": 237.373,
+    "src": "tracks/076.m4a",
+    "cover": "covers/076.webp"
+  },
+  {
+    "id": "077",
+    "title": "Hey Ya!",
+    "artist": "Outkast",
+    "album": "Speakerboxxx/The Love Below",
+    "duration": 235.213,
+    "src": "tracks/077.m4a",
+    "cover": "covers/077.webp"
+  },
+  {
+    "id": "078",
+    "title": "Super Freak",
+    "artist": "Rick James",
+    "album": "Street Songs",
+    "duration": 205.467,
+    "src": "tracks/078.m4a",
+    "cover": "covers/078.webp"
+  },
+  {
+    "id": "079",
+    "title": "We Are Family (1995 Remaster)",
+    "artist": "Sister Sledge",
+    "album": "We Are Family",
+    "duration": 216.733,
+    "src": "tracks/079.m4a",
+    "cover": "covers/079.webp"
+  },
+  {
+    "id": "080",
+    "title": "I Put A Spell On You",
+    "artist": "Nina Simone",
+    "album": "I Put A Spell On You",
+    "duration": 155.027,
+    "src": "tracks/080.m4a",
+    "cover": "covers/080.webp"
+  },
+  {
+    "id": "081",
+    "title": "Blue And Lonesome",
+    "artist": "Little Walter",
+    "album": "Hate To See You Go",
+    "duration": 174.813,
+    "src": "tracks/081.m4a",
+    "cover": "covers/081.webp"
+  },
+  {
+    "id": "082",
+    "title": "Only You (And You Alone)",
+    "artist": "The Platters",
+    "album": "Golden Hits",
+    "duration": 156.56,
+    "src": "tracks/082.m4a",
+    "cover": "covers/082.webp"
+  },
+  {
+    "id": "083",
+    "title": "Let It Snow! Let It Snow! Let It Snow!",
+    "artist": "Dean Martin",
+    "album": "A Winter Romance",
+    "duration": 117.147,
+    "src": "tracks/083.m4a",
+    "cover": "covers/083.webp"
+  },
+  {
+    "id": "084",
+    "title": "Everybody Loves Somebody",
+    "artist": "Dean Martin",
+    "album": "Everybody Loves Somebody",
+    "duration": 166.185,
+    "src": "tracks/084.m4a",
+    "cover": "covers/084.webp"
+  },
+  {
+    "id": "085",
+    "title": "That's Amore",
+    "artist": "Dean Martin",
+    "album": "Dean Martin Sings",
+    "duration": 188.107,
+    "src": "tracks/085.m4a",
+    "cover": "covers/085.webp"
+  },
+  {
+    "id": "086",
+    "title": "How Deep Is Your Love",
+    "artist": "Bee Gees",
+    "album": "Greatest",
+    "duration": 245.2,
+    "src": "tracks/086.m4a",
+    "cover": "covers/086.webp"
+  },
+  {
+    "id": "087",
+    "title": "Somebody's Watching Me",
+    "artist": "Rockwell",
+    "album": "Somebody's Watching Me",
+    "duration": 298.867,
+    "src": "tracks/087.m4a",
+    "cover": "covers/087.webp"
+  },
+  {
+    "id": "088",
+    "title": "More Than A Woman (From \"Saturday Night Fever\" Soundtrack)",
+    "artist": "Bee Gees",
+    "album": "Greatest",
+    "duration": 197.213,
+    "src": "tracks/088.m4a",
+    "cover": "covers/088.webp"
+  },
+  {
+    "id": "089",
+    "title": "Don't Let Me Down (Remastered 2009)",
+    "artist": "The Beatles",
+    "album": "The Beatles 1967 - 1970",
+    "duration": 215.733,
+    "src": "tracks/089.m4a",
+    "cover": "covers/089.webp"
+  },
+  {
+    "id": "090",
+    "title": "Hier encore",
+    "artist": "Charles Aznavour",
+    "album": "Que c'est triste Venise",
+    "duration": 143.467,
+    "src": "tracks/090.m4a",
+    "cover": "covers/090.webp"
+  },
+  {
+    "id": "091",
+    "title": "La leçon particulière (Bande originale du film \"La leçon particulière\")",
+    "artist": "Francis Lai, Christian Gaubert",
+    "album": "Mayerling",
+    "duration": 105.56,
+    "src": "tracks/091.m4a",
+    "cover": "covers/091.webp"
+  },
+  {
+    "id": "092",
+    "title": "We Are The World",
+    "artist": "U.S.A. For Africa, Lionel Ritchie, Michael Jackson",
+    "album": "We Are The World",
+    "duration": 427.333,
+    "src": "tracks/092.m4a",
+    "cover": "covers/092.webp"
+  },
+  {
+    "id": "093",
+    "title": "Careless Whisper",
+    "artist": "George Michael",
+    "album": "Ladies & Gentlemen",
+    "duration": 300.107,
+    "src": "tracks/093.m4a",
+    "cover": "covers/093.webp"
+  },
+  {
+    "id": "094",
+    "title": "Ain't No Sunshine",
+    "artist": "Bill Withers",
+    "album": "Just As I Am",
+    "duration": 125.093,
+    "src": "tracks/094.m4a",
+    "cover": "covers/094.webp"
+  },
+  {
+    "id": "095",
+    "title": "I Don't Want To Set The World On Fire",
+    "artist": "The Ink Spots",
+    "album": "How To Make An American Quilt",
+    "duration": 179.067,
+    "src": "tracks/095.m4a",
+    "cover": "covers/095.webp"
+  },
+  {
+    "id": "096",
+    "title": "Crazy Little Thing Called Love (Remastered 2011)",
+    "artist": "Queen",
+    "album": "The Game",
+    "duration": 163.654,
+    "src": "tracks/096.m4a",
+    "cover": "covers/096.webp"
+  },
+  {
+    "id": "097",
+    "title": "Some Enchanted Evening",
+    "artist": "The Castells",
+    "album": "So This Is Love",
+    "duration": 152.413,
+    "src": "tracks/097.m4a",
+    "cover": "covers/097.webp"
+  },
+  {
+    "id": "098",
+    "title": "In The Mood",
+    "artist": "Glenn Miller & His Orchestra",
+    "album": "The Essential Glenn Miller",
+    "duration": 216.16,
+    "src": "tracks/098.m4a",
+    "cover": "covers/098.webp"
+  },
+  {
+    "id": "099",
+    "title": "Maybe",
+    "artist": "The Ink Spots",
+    "album": "Maybe and Other Doo Wop Favourites",
+    "duration": 190.04,
+    "src": "tracks/099.m4a",
+    "cover": "covers/099.webp"
+  },
+  {
+    "id": "100",
+    "title": "Somethin' Stupid",
+    "artist": "Frank Sinatra, Nancy Sinatra",
+    "album": "The World We Knew",
+    "duration": 162.493,
+    "src": "tracks/100.m4a",
+    "cover": "covers/100.webp"
+  },
+  {
+    "id": "101",
+    "title": "I Don't Want To See Tomorrow (As Heard on “Fallout” (Series))",
+    "artist": "Nat King Cole",
+    "album": "I Don't Want To Be Hurt Anymore",
+    "duration": 156.907,
+    "src": "tracks/101.m4a",
+    "cover": "covers/101.webp"
+  },
+  {
+    "id": "102",
+    "title": "More Than a Feeling",
+    "artist": "Boston",
+    "album": "Boston",
+    "duration": 285.133,
+    "src": "tracks/102.m4a",
+    "cover": "covers/102.webp"
+  },
+  {
+    "id": "103",
+    "title": "I Want to Know What Love Is (1999 Remaster)",
+    "artist": "Foreigner",
+    "album": "Agent Provocateur",
+    "duration": 304.787,
+    "src": "tracks/103.m4a",
+    "cover": "covers/103.webp"
+  },
+  {
+    "id": "104",
+    "title": "Crying Time",
+    "artist": "Ray Charles",
+    "album": "True Genius",
+    "duration": 175.772,
+    "src": "tracks/104.m4a",
+    "cover": "covers/104.webp"
+  },
+  {
+    "id": "105",
+    "title": "Live And Let Die (Main Title)",
+    "artist": "Paul McCartney, Wings",
+    "album": "All The Best",
+    "duration": 191.493,
+    "src": "tracks/105.m4a",
+    "cover": "covers/105.webp"
+  },
+  {
+    "id": "106",
+    "title": "Everybody Wants To Rule The World",
+    "artist": "Tears For Fears",
+    "album": "Songs From The Big Chair",
+    "duration": 251.48,
+    "src": "tracks/106.m4a",
+    "cover": "covers/106.webp"
+  },
+  {
+    "id": "107",
+    "title": "We Three (My Echo, My Shadow, And Me)",
+    "artist": "The Ink Spots",
+    "album": "The Anthology",
+    "duration": 198.467,
+    "src": "tracks/107.m4a",
+    "cover": "covers/107.webp"
+  },
+  {
+    "id": "108",
+    "title": "Mister Sandman",
+    "artist": "The Chordettes",
+    "album": "Mister Sand Man",
+    "duration": 146.013,
+    "src": "tracks/108.m4a",
+    "cover": "covers/108.webp"
+  },
+  {
+    "id": "109",
+    "title": "Day-O (The Banana Boat Song)",
+    "artist": "Harry Belafonte",
+    "album": "Musical Moments to Remember: Harry Belafonte – Mister Calypso in Studio & On Stage (2015 Digital Remaster)",
+    "duration": 181.145,
+    "src": "tracks/109.m4a",
+    "cover": "covers/109.webp"
+  },
+  {
+    "id": "110",
+    "title": "Moon River",
+    "artist": "Henry Mancini & His Orchestra",
+    "album": "Breakfast at Tiffany's",
+    "duration": 161.52,
+    "src": "tracks/110.m4a",
+    "cover": "covers/110.webp"
+  },
+  {
+    "id": "111",
+    "title": "Living in America (From \"Rocky IV\" Soundtrack)",
+    "artist": "James Brown",
+    "album": "Gravity (Expanded Edition)",
+    "duration": 284.187,
+    "src": "tracks/111.m4a",
+    "cover": "covers/111.webp"
+  },
+  {
+    "id": "112",
+    "title": "What You Won't Do for Love",
+    "artist": "Bobby Caldwell, Alfons Fernando Kettner",
+    "album": "What You Won't Do for Love",
+    "duration": 286.493,
+    "src": "tracks/112.m4a",
+    "cover": "covers/112.webp"
+  },
+  {
+    "id": "113",
+    "title": "You Are My Destiny",
+    "artist": "Paul Anka",
+    "album": "Paul Anka's Early Years",
+    "duration": 170.553,
+    "src": "tracks/113.m4a",
+    "cover": "covers/113.webp"
+  },
+  {
+    "id": "114",
+    "title": "Daydream",
+    "artist": "Gunter Kallmann Choir",
+    "album": "Bar Jazz by JazzEcho",
+    "duration": 201.6,
+    "src": "tracks/114.m4a",
+    "cover": "covers/114.webp"
+  },
+  {
+    "id": "115",
+    "title": "Autumn Serenade",
+    "artist": "The Modernaires",
+    "album": "The Best Of",
+    "duration": 183.493,
+    "src": "tracks/115.m4a",
+    "cover": "covers/115.webp"
+  },
+  {
+    "id": "116",
+    "title": "Smile",
+    "artist": "Nat King Cole",
+    "album": "The Nat King Cole Story",
+    "duration": 173.267,
+    "src": "tracks/116.m4a",
+    "cover": "covers/116.webp"
+  },
+  {
+    "id": "117",
+    "title": "Nothing Can Stop Me",
+    "artist": "Cissy Houston",
+    "album": "The Original: Cissy Houston",
+    "duration": 289.867,
+    "src": "tracks/117.m4a",
+    "cover": "covers/117.webp"
+  },
+  {
+    "id": "118",
+    "title": "December Magic",
+    "artist": "Peaceful Reveries",
+    "album": "Vintage December & Cozy Christmas",
+    "duration": 177.42,
+    "src": "tracks/118.m4a",
+    "cover": "covers/118.webp"
+  }
+]

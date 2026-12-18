@@ -2,112 +2,198 @@ import { useEffect, useRef, useState } from 'react'
 import { musicRef } from './channels'
 import { isMuted, onSoundChange, setBlocked } from './sound'
 import type { Locale } from './profile'
+import tracks from './playlist.json'
+import { reorder } from './radioQueue'
+import Mute from './Mute'
 import './radio.css'
 
-const tracks = [
-  { id: '001', name: 'Hey Jude · The Beatles' },
-  { id: '002', name: "I'm a Believer · The Monkees" },
-]
+const base = import.meta.env.VITE_RADIO_BASE || 'https://pub-3c087c82dabd45e39e9eb9176ecc1efe.r2.dev/'
 const labels = {
-  'pt-BR': ['Tocar', 'Pausar', 'Próxima faixa', 'Fechar', 'Falha no áudio. Tente novamente.'],
-  en: ['Play', 'Pause', 'Next track', 'Close', 'Audio failed. Try again.'],
-  ja: ['再生', '一時停止', '次の曲', '閉じる', '再生できません。もう一度お試しください。'],
+  'pt-BR': ['Tocar','Pausar','Próxima faixa','Fechar','Falha no áudio. Tente novamente.','Faixa anterior','Aleatório','Fila','Posição da música','Abrir rádio','Voltar ao player','Abrir playlist','Carregando…'],
+  en: ['Play','Pause','Next track','Close','Audio failed. Try again.','Previous track','Shuffle','Queue','Seek','Open radio','Back to player','Open playlist','Loading…'],
+  ja: ['再生','一時停止','次の曲','閉じる','再生できません。もう一度お試しください。','前の曲','シャッフル','再生キュー','再生位置','ラジオを開く','プレーヤーに戻る','プレイリストを開く','読み込み中…'],
+}
+const paths = {
+  play:'M7 4l13 8-13 8Z', pause:'M6 5h4v14H6zM14 5h4v14h-4z',
+  next:'M4 5l11 7-11 7zM17 5h2v14h-2z', prev:'M20 5L9 12l11 7zM5 5h2v14H5z',
+  shuffle:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3M15 8q1-2 3-2h3m-3-3 3 3-3 3',
+  list:'M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5',
+  close:'M6 6l12 12M18 6 6 18', link:'M6 18 18 6M7 6h11v11',
+  wave:'M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4',
+}
+function icon(name:keyof typeof paths) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill={['play','pause','next','prev'].includes(name)?'currentColor':'none'}><path d={paths[name]}/></svg>
+}
+function time(s:number) { return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0') }
+
+function Progress({duration,label}:{duration:number,label:string}) {
+  const [pos,update]=useState(()=>musicRef.current?.currentTime || 0)
+  useEffect(()=>{
+    const audio=musicRef.current!
+    const tick=()=>update(audio.currentTime)
+    audio.addEventListener('timeupdate',tick)
+    return ()=>audio.removeEventListener('timeupdate',tick)
+  },[])
+  return <div className="tuning">
+    <input type="range" min="0" max={duration} step=".1" value={pos} style={{backgroundSize:Math.min(100,pos/duration*100)+'% 3px'}} aria-label={label}
+      aria-valuetext={time(pos)+' / '+time(duration)}
+      onChange={e=>{const s=e.target.valueAsNumber;musicRef.current!.currentTime=s;update(s)}}/>
+    <div><span>{time(pos)}</span><span>{time(duration)}</span></div>
+  </div>
 }
 
-export default function NativeRadio({ ready, hidden, locale }: {
-  ready: boolean, hidden: boolean, locale: Locale
-}) {
-  const [open, show] = useState(false)
-  const [index, select] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const [failed, fail] = useState(false)
-  const started = useRef(false)
-  const actions = useRef({ toggle() {}, next() {} })
-  const t = labels[locale]
-
-  useEffect(() => {
-    const audio = musicRef.current!
-    let current = 0
-    let attempt = 0
-    let waiting = false
-    let firstGesture = false
-    function play(retry = false) {
-      const token = ++attempt
-      waiting = false
-      firstGesture = false
+export default function NativeRadio({ready,hidden,locale}:{ready:boolean,hidden:boolean,locale:Locale}) {
+  const [open,show]=useState(false)
+  const [list,setList]=useState(false)
+  const [queue,setQueue]=useState(()=>reorder(tracks.map((_,i)=>i),true))
+  const [cursor,setCursor]=useState(0)
+  const [shuffle,setShuffle]=useState(true)
+  const [playing,setPlaying]=useState(false)
+  const [loading,setLoading]=useState(false)
+  const [failed,fail]=useState(false)
+  const dialog=useRef<HTMLDialogElement>(null)
+  const actions=useRef({toggle(){},go(_pos:number,_pick?:boolean){void _pos;void _pick},mix(){},start(){}})
+  const order=useRef(queue)
+  const t=labels[locale]
+  const track=tracks[queue[cursor]]
+  const visible=ready&&!hidden
+  useEffect(()=>{
+    const audio=musicRef.current!
+    audio.volume=.5
+    let pos=0, attempt=0
+    let waiting=false, firstGesture=false, started=false, random=true
+    function play(retry=false) {
+      const token=++attempt
+      waiting=false
+      firstGesture=false
       fail(false)
       setBlocked(false)
-      if (!audio.src || audio.error) {
-        audio.src = 'https://pub-3c087c82dabd45e39e9eb9176ecc1efe.r2.dev/tracks/' + tracks[current].id + '.mp3'
-      }
-      audio.play().catch(error => {
-        if (token !== attempt || error.name === 'AbortError') return
-        if (error.name === 'NotAllowedError') {
-          waiting = true
-          firstGesture = retry
+      setLoading(true)
+      const url=base+tracks[order.current[pos]].src
+      // Replacing src aborts the old media request. Only indices stay in history.
+      if (audio.getAttribute('src')!==url || audio.error) audio.src=url
+      audio.play().catch(error=>{
+        if(token!==attempt || error.name==='AbortError') return
+        setLoading(false)
+        if(error.name==='NotAllowedError'){
+          waiting=true
+          firstGesture=retry
           setBlocked(true)
         } else fail(true)
       })
     }
-    function next() {
-      current = (current + 1) % tracks.length
-      select(current)
-      audio.removeAttribute('src')
+    function go(i:number,pick=false){
+      if(i<0 || i>=tracks.length)return
+      if(pick && i>pos+1){
+        // Bring a requested song forward without discarding unheard tracks.
+        const ids=[...order.current]
+        ids.splice(pos+1,0,...ids.splice(i,1))
+        order.current=ids
+        setQueue(ids)
+        i=pos+1
+      }
+      pos=i
+      setCursor(i)
       play()
     }
-    function toggle() {
-      if (audio.paused) play()
-      else { ++attempt; audio.pause() }
+    function mix(){
+      random=!random
+      const ids=order.current
+      order.current=[...ids.slice(0,pos+1),...reorder(ids.slice(pos+1),random)]
+      setQueue(order.current)
+      setShuffle(random)
     }
-    actions.current = { toggle, next }
-    function gesture(event: Event) {
-      if (!firstGesture || isMuted() || !event.isTrusted ||
-          (event.target instanceof Element && event.target.closest('.mute,.radio,.radio-launch'))) return
-      if (event instanceof KeyboardEvent && !['Enter', ' '].includes(event.key)) return
-      play()
+    function toggle(){
+      if(audio.paused) play()
+      else { ++attempt;audio.pause();setLoading(false) }
     }
-    const unsubscribe = onSoundChange(() => {
-      if (!isMuted() && waiting) play()
-    })
-    const active = () => setPlaying(true)
-    const paused = () => setPlaying(false)
-    const error = () => { fail(true); paused() }
-    const end = () => { if (current + 1 < tracks.length) next(); else paused() }
-    audio.addEventListener('playing', active)
-    audio.addEventListener('pause', paused)
-    audio.addEventListener('ended', end)
-    audio.addEventListener('error', error)
-    document.addEventListener('click', gesture, true)
-    document.addEventListener('keydown', gesture, true)
-    function start() {
-      if (started.current) return
-      started.current = true
-      if (isMuted()) waiting = true
+    function start(){
+      if(started)return
+      started=true
+      if(isMuted()) waiting=true
       else play(true)
     }
-    startRef.current = start
-    return () => {
+    actions.current={toggle,go,mix,start}
+    function gesture(event:Event){
+      if(!firstGesture || isMuted() || !event.isTrusted ||
+        (event.target instanceof Element && event.target.closest('.mute,.station')))return
+      if(event instanceof KeyboardEvent && !['Enter',' '].includes(event.key))return
+      play()
+    }
+    const unsubscribe=onSoundChange(()=>{if(!isMuted()&&waiting)play()})
+    const active=()=>{setPlaying(true);setLoading(false)}
+    const paused=()=>setPlaying(false)
+    const error=()=>{fail(true);setLoading(false);paused()}
+    const end=()=>{paused();go(pos+1)}
+    audio.addEventListener('playing',active)
+    audio.addEventListener('pause',paused)
+    audio.addEventListener('ended',end)
+    audio.addEventListener('error',error)
+    document.addEventListener('click',gesture,true)
+    document.addEventListener('keydown',gesture,true)
+    return ()=>{
       ++attempt
       unsubscribe()
-      audio.removeEventListener('playing', active)
-      audio.removeEventListener('pause', paused)
-      audio.removeEventListener('ended', end)
-      audio.removeEventListener('error', error)
-      document.removeEventListener('click', gesture, true)
-      document.removeEventListener('keydown', gesture, true)
+      audio.removeEventListener('playing',active)
+      audio.removeEventListener('pause',paused)
+      audio.removeEventListener('ended',end)
+      audio.removeEventListener('error',error)
+      document.removeEventListener('click',gesture,true)
+      document.removeEventListener('keydown',gesture,true)
     }
-  }, [])
-  const startRef = useRef(() => {})
-  useEffect(() => { if (ready) startRef.current() }, [ready])
-
-  if (!ready || hidden) return null
-  if (!open) return <button className="radio-launch" onClick={() => show(true)}>
-    {failed ? '⚠ ' : ''}Classic Radio</button>
-  return <aside className="radio" aria-label="Classic Radio">
-    <div><strong>Classic Radio</strong><button aria-label={t[3]} onClick={() => show(false)}>×</button></div>
-    <footer><span role="status">{failed ? t[4] : tracks[index].name}</span>
-      <button onClick={() => actions.current.toggle()}>{playing ? t[1] : t[0]}</button>
-      <button aria-label={t[2]} onClick={() => actions.current.next()}>⏭</button>
-    </footer>
-  </aside>
+  },[])
+  useEffect(()=>{if(ready) actions.current.start()},[ready])
+  useEffect(()=>{
+    const el=dialog.current
+    if(!el||!open||!visible)return
+    el.showModal()
+    return ()=>el.close()
+  },[open,visible])
+  useEffect(()=>{
+    if(list&&open)dialog.current?.querySelector('[aria-current="true"]')?.scrollIntoView({block:'center'})
+  },[list,open,cursor])
+  if(!visible)return null
+  const status=failed?t[4]:loading?t[12]:track.title
+  return <>
+    <button className="radio-launch" aria-label={t[9]+' · '+status+' · '+track.artist} aria-haspopup="dialog"
+      onClick={()=>{setList(false);show(true)}}>
+      {icon(playing?'wave':'play')}<span><b>Classic Radio</b><small>{status}</small></span>
+    </button>
+    {open&&<dialog className="station" ref={dialog} aria-labelledby="station-title"
+      onClose={e=>{if(!e.currentTarget.open)show(false)}} onKeyDown={e=>e.stopPropagation()}
+      onClick={e=>{if(e.target===e.currentTarget){const b=e.currentTarget.getBoundingClientRect()
+        if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)show(false)}}}>
+      <div className="station-head">
+        <h2 id="station-title">Coffee Break Radio</h2>
+        <button aria-label={t[3]} onClick={()=>show(false)}>{icon('close')}</button>
+      </div>
+      <div className="station-body">
+        <div className="station-name">{list?t[7]:'Classic Radio'} · {cursor+1} / {queue.length}</div>
+        {list?<div className="station-list">
+          {queue.map((id,i)=><button key={id} aria-current={i===cursor} onClick={()=>{
+            if(i!==cursor)actions.current.go(i,true)
+            setList(false)
+            dialog.current?.querySelector<HTMLButtonElement>('.list-switch')?.focus()
+          }}><span>{i+1}</span><span>{tracks[id].title}<small>{tracks[id].artist}</small></span><small>{time(tracks[id].duration)}</small></button>)}
+        </div>:<>
+          <div className="sleeve">{icon('wave')}<img key={track.id} src={base+track.cover} alt="" decoding="async" onError={e=>e.currentTarget.hidden=true}/></div>
+          <div className="station-song" aria-live="polite"><strong>{track.title}</strong><span>{track.artist}</span></div>
+        </>}
+        <Progress key={track.id} duration={track.duration} label={t[8]}/>
+        {(loading||failed)&&<small role="status">{status}</small>}
+        <div className="transport">
+          <button aria-label={t[6]} title={t[6]} aria-pressed={shuffle} onClick={()=>actions.current.mix()}>{icon('shuffle')}</button>
+          <button aria-label={t[5]} disabled={!cursor} onClick={()=>actions.current.go(cursor-1)}>{icon('prev')}</button>
+          <button className="station-play" aria-label={t[playing||loading?1:0]} onClick={()=>actions.current.toggle()}>{icon(playing||loading?'pause':'play')}</button>
+          <button aria-label={t[2]} disabled={cursor===queue.length-1} onClick={()=>actions.current.go(cursor+1)}>{icon('next')}</button>
+          <button className="list-switch" aria-label={t[list?10:7]} aria-expanded={list} onClick={()=>setList(!list)}>{icon('list')}</button>
+        </div>
+      </div>
+      <div className="station-foot">
+        <Mute locale={locale}/>
+        <span><i data-live={playing}/> ON AIR · 87.5 FM</span>
+        <a aria-label={t[11]} title={t[11]} href="https://music.youtube.com/playlist?list=PLYcMfEx1O5bCqQrbSKg396YgjFjIVRl0D" target="_blank" rel="noreferrer">{icon('link')}</a>
+      </div>
+    </dialog>}
+  </>
 }
