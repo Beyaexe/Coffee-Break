@@ -215,9 +215,9 @@ export default function Experience() {
           <Mute locale={locale} />
         </>
       )}
-      <NativeRadio ready={view === 'ready'} locale={locale} hidden={!!section && section !== 'Projects'} />
+      <NativeRadio ready={view === 'ready'} locale={locale} focused={section === 'CoffeeBreak_Radio'} onReturn={()=>cafe?.go(null)} hidden={!!section && section !== 'Projects' && section !== 'CoffeeBreak_Radio'} />
       {(cafe || failed || view === 'recovering') && (
-        <CoffeeBreak cafe={cafe} section={section} locale={locale} change={change}
+        <CoffeeBreak cafe={cafe} section={section === 'CoffeeBreak_Radio' ? null : section} locale={locale} change={change}
           eco={eco} setEco={changeEco} go={cafe ? cafe.go : setSection} />
       )}
     </>

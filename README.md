@@ -8,6 +8,23 @@ Explore os objetos que brilham ou abra o **Menu** para ir direto ao que procura.
 
 O currículo está disponível em **português, inglês e japonês**. Use o seletor no Menu ou no topo de uma seção para trocar de idioma sem sair da leitura. O site começa em português e guarda sua escolha no navegador quando o armazenamento está disponível.
 
+## Um café a qualquer hora
+
+A cafeteria acompanha o horário local do seu aparelho. De manhã, a luz entra inclinada. Ao longo do dia, o feixe atravessa as mesas, muda de direção e perde força quando passam nuvens. À noite, a luz azulada da lua contrasta com o interior iluminado pelas lanternas. As folhas se movem com a brisa e pétalas da cerejeira pousam no balcão e no piso.
+
+Quer ver como esse mesmo cantinho fica doze horas depois? Toque no **sol ou na lua** no canto inferior direito. Se forem 18h47, você verá a cafeteria às 06h47. Toque de novo para voltar ao horário automático. O relógio continua andando nos dois modos.
+
+## Coffee Break Radio
+
+Procure o **rádio na mesa redonda perto da estante**, ao lado da xícara e do vaso de flores. Toque nele para aproximar a câmera e abrir a estação, ou use **Classic Radio** no alto da tela. Enquanto a música toca, pequenas notas douradas e brancas saem do rádio.
+
+- Veja a capa e o artista, pause, avance, volte ou arraste a barra de progresso.
+- Abra a fila para escolher entre 118 faixas. A ordem começa aleatória e pode ser alterada pelo botão de embaralhar.
+- Feche o painel e continue explorando ou lendo o currículo com a música de fundo.
+- Use o **alto-falante** para silenciar tudo sem perder o andamento da faixa. Para parar no ponto atual, use a pausa da rádio.
+
+A música tenta começar quando a cafeteria fica pronta. Se o navegador pedir uma interação, toque na cena ou use o botão de reprodução. Você também pode consultar a [playlist original](https://music.youtube.com/playlist?list=PLYcMfEx1O5bCqQrbSKg396YgjFjIVRl0D).
+
 ## Onde encontrar cada seção
 
 | Seção | Objeto na cafeteria |
@@ -28,7 +45,7 @@ Em **Formação**, você também pode praticar japonês com o Yo!, consultar o c
 
 | Gesto | Ação |
 | --- | --- |
-| Toque em um objeto | Abre a seção correspondente ou aproxima o mural |
+| Toque em um objeto | Abre a seção, aproxima o mural ou abre o rádio |
 | Arraste com um dedo | Desloca a câmera sem girar a cena |
 | Aproxime ou afaste dois dedos | Diminui ou aumenta o zoom no ponto entre os dedos |
 | Gire dois dedos como se girasse um botão | Gira a câmera ao redor da cena |
@@ -77,9 +94,12 @@ Para testar pelo celular, conecte o computador e o aparelho à mesma rede privad
 
 O projeto usa React, TypeScript, Three.js e Vite. O React cuida do currículo e dos diálogos. O Three.js controla a câmera ortográfica, os materiais, a iluminação e a seleção dos objetos. Com a câmera parada, a cena reutiliza imagens do fundo para animar a luz, as folhas e as pétalas.
 
-O arquivo [coffee-break.glb](public/models/coffee-break.glb) reúne as malhas e texturas, com Meshopt e WebP. Para ver a iluminação e os materiais como foram pensados, rode o projeto completo.
+A cena foi modelada no Blender. O aplicativo escolhe um dos três modelos otimizados da v029 em [public/models](public/models) para desktop, celular ou recuperação gráfica. O rádio da v028 é compartilhado entre os perfis. A iluminação, os feixes e as animações ganham vida no navegador.
 
-### Onde mexer
+A rádio usa o player de áudio do navegador. As músicas e capas vêm do Cloudflare R2 conforme você explora a fila. O [catálogo](src/components/Scene/playlist.json) acompanha o aplicativo e a reprodução continua independente da câmera.
+
+<details>
+<summary>Onde encontrar cada parte do projeto</summary>
 
 Os arquivos ficam em [src/components/Scene](src/components/Scene).
 
@@ -91,8 +111,13 @@ Os arquivos ficam em [src/components/Scene](src/components/Scene).
 | navigation.mjs e touch.mjs | Câmera, enquadramentos, gestos e seleção |
 | discovery.mjs | Destaques e marcas de visita |
 | renderer.mjs, rig.json e coffee.mjs | Renderização, luzes, materiais e organização das malhas |
-| motion.ts, backdrop.mjs e windowLight.mjs | Animação, reaproveitamento do fundo e variação da luz externa |
+| Period.tsx, usePeriod.ts e windowLight.mjs | Horário local, sol, lua, nuvens e sombras por direção |
+| motion.ts, backdrop.mjs, foliage.mjs, sakura.mjs e petals.mjs | Movimento, reaproveitamento do fundo, brisa e pétalas |
+| AudioManager.tsx, channels.ts, sound.ts e Mute.tsx | Áudio persistente e silêncio geral |
+| NativeRadio.tsx, radioQueue.ts e radio3d.mjs | Player, fila, visor e notas musicais |
 
 Em [touch.mjs](src/components/Scene/touch.mjs), `touchProfile = 'map'` ativa os gestos descritos acima. Para restaurar a órbita com um dedo e o deslocamento com dois, use `'orbit'` e recompile. O perfil de toque não altera o mouse ou o teclado.
 
 Ao trocar o modelo, preserve os nomes dos objetos interativos. Ao atualizar o Three.js, confira os materiais na mesma vista, pois parte do acabamento depende dos shaders da biblioteca.
+
+</details>

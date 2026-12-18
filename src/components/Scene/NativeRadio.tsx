@@ -35,15 +35,17 @@ function Progress({duration,label}:{duration:number,label:string}) {
     return ()=>audio.removeEventListener('timeupdate',tick)
   },[])
   return <div className="tuning">
-    <input type="range" min="0" max={duration} step=".1" value={pos} style={{backgroundSize:Math.min(100,pos/duration*100)+'% 3px'}} aria-label={label}
+    <input type="range" min="0" max={duration} step=".1" value={pos} style={{backgroundSize:Math.min(100,pos/duration*100)+'% 3px, 100% 3px'}} aria-label={label}
       aria-valuetext={time(pos)+' / '+time(duration)}
       onChange={e=>{const s=e.target.valueAsNumber;musicRef.current!.currentTime=s;update(s)}}/>
     <div><span>{time(pos)}</span><span>{time(duration)}</span></div>
   </div>
 }
 
-export default function NativeRadio({ready,hidden,locale}:{ready:boolean,hidden:boolean,locale:Locale}) {
-  const [open,show]=useState(false)
+export default function NativeRadio({ready,hidden,locale,focused,onReturn}:{focused:boolean,onReturn:()=>void,ready:boolean,hidden:boolean,locale:Locale}) {
+  const [bar,show]=useState(false)
+  const open=bar||focused
+  const close=()=>{show(false);setList(false);if(focused)onReturn()}
   const [list,setList]=useState(false)
   const [queue,setQueue]=useState(()=>reorder(tracks.map((_,i)=>i),true))
   const [cursor,setCursor]=useState(0)
@@ -159,13 +161,13 @@ export default function NativeRadio({ready,hidden,locale}:{ready:boolean,hidden:
       onClick={()=>{setList(false);show(true)}}>
       {icon(playing?'wave':'play')}<span><b>Classic Radio</b><small>{status}</small></span>
     </button>
-    {open&&<dialog className="station" ref={dialog} aria-labelledby="station-title"
-      onClose={e=>{if(!e.currentTarget.open)show(false)}} onKeyDown={e=>e.stopPropagation()}
+    {open&&<dialog className={focused?"station tuned":"station"} ref={dialog} aria-labelledby="station-title"
+      onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>e.stopPropagation()}
       onClick={e=>{if(e.target===e.currentTarget){const b=e.currentTarget.getBoundingClientRect()
-        if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)show(false)}}}>
+        if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}}}>
       <div className="station-head">
         <h2 id="station-title">Coffee Break Radio</h2>
-        <button aria-label={t[3]} onClick={()=>show(false)}>{icon('close')}</button>
+        <button aria-label={t[3]} onClick={close}>{icon('close')}</button>
       </div>
       <div className="station-body">
         <div className="station-name">{list?t[7]:'Classic Radio'} · {cursor+1} / {queue.length}</div>

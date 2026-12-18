@@ -1,3 +1,4 @@
+import { installRadio } from './radio3d.mjs'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -72,6 +73,8 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   signal.throwIfAborted()
   status('downloading')
   const url = new URL(import.meta.env.BASE_URL + `models/${model}.glb`, document.baseURI)
+  const radioFile = fetch(new URL('radio.glb',url),{signal})
+    .then(res=>res.ok ? res.arrayBuffer() : null).catch(()=>null)
   let bytes
   try {
     const response = await fetch(url, { signal })
@@ -170,6 +173,15 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     }
   }
   const batch = prepare(root)
+  const data = await radioFile
+  checkContext()
+  const receiver = data && await new GLTFLoader().parseAsync(data,'').then(g=>g.scene.getObjectByName('CoffeeBreak_Radio')).catch(()=>null)
+  checkContext()
+  if (receiver) {
+    root.add(receiver)
+    receiver.updateWorldMatrix(true,false)
+    mats.add(receiver.material)
+  }
   for (const m of mats) {
     if (m.map) m.map.anisotropy = 4
     if (m.sheen) m.sheen *= 0.12
@@ -761,6 +773,7 @@ void main(){
   cleanup.push(daylight.dispose)
   const plants = withSakura(createFoliage(root, c, canvas), root, c)
   const foliage = daylight.wrap(plants, () => controls.invalidate())
+  const radio = receiver && installRadio(receiver,scene,c,canvas,signal,()=>controls.invalidate())
   const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight)
   cleanup.push(backdrop.dispose)
   let petals, discovery
@@ -772,10 +785,11 @@ void main(){
     if (!ambientOnly) canvas.dataset.zoom = '×' + c.zoom.toFixed(1)
     const pass = ambientOnly ? 'ambient' : 'scene'
     if (canvas.dataset.frame !== pass) canvas.dataset.frame = pass
-    const moving = !eco && (petals?.mesh.visible || foliage.active || discovery?.points.visible)
+    const music = radio?.refresh(eco)
+    const moving = !eco && (music || petals?.mesh.visible || foliage.active || discovery?.points.visible)
     if (ambientOnly && petals && moving) {
       r.info.reset()
-      backdrop.draw(petals.mesh, discovery.points)
+      backdrop.draw(petals.mesh, discovery.points, radio?.notes)
       if (!reduced) daylight.air(r)
       return
     }
@@ -849,9 +863,9 @@ void main(){
   controls.ambient({
     visible() {
       const green = foliage.visible()
-      return discovery.refresh() || green
+      return discovery.refresh() || green || !!radio?.refresh(eco)
     },
-    advance(dt) { foliage.advance(dt); discovery.advance(dt) },
+    advance(dt) { foliage.advance(dt); discovery.advance(dt); if(radio?.notes.visible) radio.advance(dt) },
     reset: foliage.reset,
   })
   function setRadioActive(value) {
@@ -863,5 +877,5 @@ void main(){
       controls.invalidate()
     }
   }
-  return Object.assign(controls, { radioActive: setRadioActive, markAbout: () => discovery.visit('About'), setHour: foliage.setHour })
+  return Object.assign(controls, { radioActive: setRadioActive, markAbout: () => discovery.visit('About'), setHour(hour) { radio?.hour(hour); foliage.setHour(hour) } })
 }

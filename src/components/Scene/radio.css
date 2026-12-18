@@ -68,3 +68,19 @@ dialog.station[open] {
 @media(max-height:530px) and (min-width:550px){
   .sleeve {width:min(100%,46dvh)}
 }
+dialog.station.tuned[open]{margin:auto 4vw auto auto;width:min(40vw,394px)}
+.station.tuned::backdrop{background:linear-gradient(90deg,transparent 30%,#12090477)}
+@media(orientation:portrait){
+  dialog.station.tuned[open]{margin:auto auto max(12px,env(safe-area-inset-bottom));width:min(94vw,394px);max-height:62dvh}
+  .tuned .sleeve{width:min(15dvh,148px)}
+  .tuned .station-name{padding:8px 0}
+  .tuned .station-head,.tuned .station-foot{padding:0}
+  .tuned .station-list{height:24dvh}
+  .tuned .station-song{margin-top:10px}
+}
+@media(orientation:landscape) and (max-height:530px){
+  dialog.station.tuned[open]{width:min(50vw,375px);margin-right:2vw}
+  .tuned .station-body{display:block;padding:5px 10px}
+  .tuned .sleeve{display:none}
+  .tuned .station-list{height:22dvh}
+}

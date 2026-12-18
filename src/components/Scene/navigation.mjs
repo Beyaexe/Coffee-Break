@@ -4,6 +4,7 @@ import { createMotion } from './motion.ts'
 
 // Azimuth and elevation. Framing is calculated from the projected geometry.
 const shots = {
+  CoffeeBreak_Radio: [-69, 20],
   DailySpecials: [-9, 8],
   About: [-24, 14],
   Experience: [-34, 61],
@@ -61,7 +62,7 @@ export function navigation({
     capture,
   )
   ctl.enabled = true
-  const items = [...batch.targets, root.getObjectByName('DailySpecials')]
+  const items = [...batch.targets, root.getObjectByName('DailySpecials'),root.getObjectByName('CoffeeBreak_Radio')].filter(Boolean)
   // The four stacked books and the five upright volumes share one shelf.
   const shelf = items.find(item => item.name === 'Languages')
   const books = new Set(shelf.children.filter(child =>
@@ -126,7 +127,7 @@ export function navigation({
     const width = canvas.clientWidth, height = canvas.clientHeight
     const menu = name === 'DailySpecials'
     // Use the space left by the real dialog or dock, including safe-area margins.
-    const overlay = canvas.parentElement.querySelector(name !== 'Projects' ? 'dialog' : '.dock')
+    const overlay = canvas.parentElement.querySelector(name === 'CoffeeBreak_Radio' ? '.station' : name !== 'Projects' ? 'dialog:not(.station)' : '.dock')
     const panel = name !== 'Projects' && overlay?.open ? overlay : null
     panelChanged = false
     if (panel) {
@@ -138,7 +139,7 @@ export function navigation({
     const below = name === 'Projects' || !rect?.width || Math.abs(rect.left + rect.right - width) < 2
     const freeW = below ? width : rect.left
     const freeH = below ? (rect?.top || height - 72) : height
-    const fill = menu ? .88 : name === 'Languages' ? .92 : name === 'Education' ? .81 : .86
+    const fill = name === 'CoffeeBreak_Radio' ? .58 : menu ? .88 : name === 'Languages' ? .92 : name === 'Education' ? .81 : .86
     const pixels = Math.min(freeW * fill / size.x, freeH * .80 / size.y)
     const zoom = T.MathUtils.clamp(pixels * (c.right-c.left) / width, ctl.minZoom, ctl.maxZoom)
     const unit = (c.right-c.left) / (width * zoom)
@@ -196,9 +197,9 @@ export function navigation({
   let beforeMenu = null
   function go(name) {
     // Fechar o menu recupera a vista exata, inclusive após um deslocamento manual.
-    if (name === 'DailySpecials')
+    if (name === 'DailySpecials' || name === 'CoffeeBreak_Radio')
       beforeMenu = { section: active, view: state() }
-    if (!name && active === 'DailySpecials' && beforeMenu) {
+    if (!name && (active === 'DailySpecials' || active === 'CoffeeBreak_Radio') && beforeMenu) {
       active = beforeMenu.section
       select(active)
       travel(beforeMenu.view)
@@ -249,7 +250,7 @@ export function navigation({
   canvas.addEventListener('wheel', takeControl, capture)
   // O acerto direto prevalece. Só testar a margem perto dos dois alvos pequenos.
   const areas = items
-    .filter((o) => ['Experience', 'Projects'].includes(o.name))
+    .filter((o) => ['Experience', 'Projects','CoffeeBreak_Radio'].includes(o.name))
     .map((o) => ({ object: o, bounds: new T.Box3().setFromObject(o) }))
 
   function nearby(x, y) {
