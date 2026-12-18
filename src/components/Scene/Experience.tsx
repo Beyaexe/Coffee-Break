@@ -1,6 +1,7 @@
 import { bindMedia } from './sound'
 import Period from './Period'
 import { usePeriod } from './usePeriod'
+import Radio from './Radio.tsx'
 import Mute from './Mute'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Cafe, Phase } from './renderer.mjs'
@@ -133,6 +134,7 @@ export default function Experience() {
           <Mute locale={locale} />
         </>
       )}
+      {view === 'ready' && <Radio locale={locale} hidden={!!section && section !== 'Projects'} />}
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak cafe={cafe} section={section} locale={locale} change={change}
           eco={eco} setEco={setEco} go={cafe ? cafe.go : setSection} />

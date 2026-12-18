@@ -1,0 +1,29 @@
+.radio, .radio-launch {
+  position: fixed;
+  left: max(12px,env(safe-area-inset-left));
+  top: max(12px,env(safe-area-inset-top));
+  background: #211c19fa;
+  border: 1px solid #efd0ac66;
+  color: #ffdbad;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px #0005;
+  font-size: 13px;
+}
+.radio-launch { padding: 0 14px }
+.radio {
+  width: min(350px,calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow:auto;
+}
+.radio > div:first-child,.radio footer {display:flex;align-items:center;justify-content:space-between;padding-left:12px}
+.radio strong {font: italic 600 18px Georgia,serif}
+.radio button {min-width:44px}
+.radio > div:first-child button {font-size:20px}
+.radio-frame {height:200px;min-width:200px}
+.radio-frame iframe {display:block;border:0;width:100%;height:100%}
+.radio footer {padding-right:10px;gap:4px;font-size:12px}
+.radio footer a {color:inherit;display:grid;align-items:center;min-height:44px}
+.radio footer button {color:#fff2da;font-weight:600}
+@media(max-height:390px) {
+  .radio {width:min(310px,calc(100vw - 24px))}
+}

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Locale } from './profile'
-import { isMuted, onSoundChange, toggleMute } from './sound'
+import { soundOff, onIndicator, toggleMute } from './sound'
 import './mute.css'
 
 const labels = {
@@ -10,7 +10,7 @@ const labels = {
 }
 
 export default function Mute({ locale }: { locale: Locale }) {
-  const muted = useSyncExternalStore(onSoundChange, isMuted)
+  const muted = useSyncExternalStore(onIndicator, soundOff)
   const label = labels[locale][muted ? 1 : 0]
   return (
     <button type="button" className="mute" title={label} aria-label={label}

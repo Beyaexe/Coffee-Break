@@ -29,8 +29,25 @@ function apply() {
   else restore()
 }
 
+let blocked = false
+const display = new Set<() => void>()
+export function soundOff() { return blocked || muted }
+export function onIndicator(listener: () => void) {
+  display.add(listener)
+  return () => { display.delete(listener) }
+}
+export function setBlocked(value: boolean) {
+  blocked = value
+  display.forEach(listener => listener())
+}
 export function toggleMute() {
+  if (blocked && !muted) {
+    setBlocked(false)
+    listeners.forEach(listener => listener())
+    return
+  }
   muted = !muted
+  setBlocked(false)
   try { localStorage.setItem(key, muted ? '1' : '0') } catch { /* Session only */ }
   apply()
   listeners.forEach(listener => listener())
