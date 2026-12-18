@@ -36,7 +36,14 @@ export function createMotion(draw: (ambientOnly: boolean) => void, signal: Abort
     schedule()
   }
 
+  // Camera motion redraws the full scene. Leave headroom for mobile compositing.
+  const mobile = Math.min(innerWidth, innerHeight) <= 600 ||
+    (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches)
   function tick(now: number) {
+    if (mobile && (travel || dirty) && previous !== undefined && now - previous < 32) {
+      pending = requestAnimationFrame(tick)
+      return
+    }
     const dt = previous === undefined ? 0 : now - previous
     previous = now
     if (travel) {

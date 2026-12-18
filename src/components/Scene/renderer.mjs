@@ -14,7 +14,11 @@ import { createDiscovery } from './discovery.mjs'
 import { installPetals } from './petals.mjs'
 
 // Um renderizador por canvas. O cancelamento libera os recursos ao desmontar a cena.
-export async function mountCafe(canvas, status, select, signal, reduced = false) {
+export async function mountCafe(canvas, status, select, signal, reduced = false, onRenderError) {
+  const mobile = Math.min(innerWidth, innerHeight) <= 600 ||
+    (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches)
+  const model = reduced ? 'coffee-break-safe' : mobile ? 'coffee-break-mobile' : 'coffee-break'
+  canvas.dataset.model = model
   const context = canvas.getContext('webgl2', { antialias: !reduced, stencil: true }) ??
     canvas.getContext('webgl2', { antialias: !reduced })
   if (!context)
@@ -24,6 +28,11 @@ export async function mountCafe(canvas, status, select, signal, reduced = false)
   const gl = r.getContext(),
     scene = new T.Scene()
   const cleanup = []
+  const bitmaps = new Set()
+  function closeBitmaps() {
+    for (const image of bitmaps) image.close()
+    bitmaps.clear()
+  }
   const release = () => {
     cleanup.reverse().forEach((fn) => fn())
     const resources = new Set()
@@ -37,6 +46,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false)
       }
     })
     for (const x of resources) x.dispose()
+    closeBitmaps()
     r.dispose()
   }
   signal.addEventListener('abort', release, { once: true })
@@ -61,7 +71,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false)
 
   signal.throwIfAborted()
   status('downloading')
-  const url = new URL(import.meta.env.BASE_URL + 'models/coffee-break.glb', document.baseURI)
+  const url = new URL(import.meta.env.BASE_URL + `models/${model}.glb`, document.baseURI)
   let bytes
   try {
     const response = await fetch(url, { signal })
@@ -78,6 +88,16 @@ export async function mountCafe(canvas, status, select, signal, reduced = false)
   loader.manager.onError = () => { missingResource = true }
   const { scene: root } = await loader.parseAsync(bytes, new URL('.', url).href)
   bytes = null
+  // GLTFLoader can share a decoded ImageBitmap between many materials.
+  root.traverse(o => {
+    if (!o.material) return
+    for (const material of [o.material].flat()) {
+      for (const map of Object.values(material)) {
+        if (map?.isTexture && typeof map.image?.close === 'function') bitmaps.add(map.image)
+      }
+    }
+  })
+  if (signal.aborted) closeBitmaps()
   checkContext()
   scene.add(root)
   if (missingResource || !root.children.length) throw Error('Incomplete GLB')
@@ -100,11 +120,11 @@ export async function mountCafe(canvas, status, select, signal, reduced = false)
   ctl.update()
   ctl.enabled = false
   let eco = reduced
-  let radioActive = !reduced
+  let radioActive = !reduced && !mobile
   function fitStage() {
     const width = Math.max(1, canvas.clientWidth),
       height = Math.max(1, canvas.clientHeight)
-    const compact = Math.min(width, height) <= 600
+    const compact = mobile || Math.min(width, height) <= 600
     const limit = eco ? 720 : compact ? 960 : 1320
     const pixels = eco ? 322000 : compact ? (radioActive ? 460000 : 610000) : 1080000
     const scale = Math.min(
@@ -737,7 +757,7 @@ void main(){
     filter.dispose()
     quad.traverse((o) => o.geometry?.dispose())
   })
-  const daylight = createWindowLight(scene, c)
+  const daylight = createWindowLight(scene, c, mobile ? 32 : 96)
   cleanup.push(daylight.dispose)
   const plants = withSakura(createFoliage(root, c, canvas), root, c)
   const foliage = daylight.wrap(plants, () => controls.invalidate())
@@ -749,11 +769,14 @@ void main(){
       discovery.refresh()
       discovery.update(0)
     }
+    if (!ambientOnly) canvas.dataset.zoom = '×' + c.zoom.toFixed(1)
+    const pass = ambientOnly ? 'ambient' : 'scene'
+    if (canvas.dataset.frame !== pass) canvas.dataset.frame = pass
     const moving = !eco && (petals?.mesh.visible || foliage.active || discovery?.points.visible)
     if (ambientOnly && petals && moving) {
       r.info.reset()
       backdrop.draw(petals.mesh, discovery.points)
-      daylight.air(r)
+      if (!reduced) daylight.air(r)
       return
     }
     if (!moving) backdrop.release()
@@ -762,7 +785,7 @@ void main(){
     orientLamps()
     r.info.reset()
     r.render(scene, c)
-    daylight.air(r)
+    if (!reduced) daylight.air(r)
   }
   for (const m of mats) {
     if (m.name.endsWith('Ladrilho')) m.color.multiplyScalar(0.86)
@@ -788,13 +811,23 @@ void main(){
   await frame()
   checkContext()
   const error = gl.getError()
-  if (!submitted || shaderFailed || !gl.drawingBufferWidth || !gl.drawingBufferHeight ||
+  if (shaderFailed) throw failure('gpu', 'Shader compilation failed')
+  if (!submitted || !gl.drawingBufferWidth || !gl.drawingBufferHeight ||
       error !== gl.NO_ERROR) throw failure('gpu', 'First frame failed, WebGL error ' + error)
   const controls = navigation({
     canvas,
     c,
     ctl,
-    draw,
+    draw(ambientOnly) {
+      if (signal.aborted) return
+      try {
+        draw(ambientOnly)
+        if (shaderFailed) throw failure('gpu', 'Shader compilation failed during draw')
+      } catch (error) {
+        if (!onRenderError) throw error
+        onRenderError(gl.isContextLost() ? failure('context-lost','WebGL context lost') : error)
+      }
+    },
     root,
     batch,
     fitStage,
@@ -824,7 +857,7 @@ void main(){
   function setRadioActive(value) {
     if (signal.aborted || value === radioActive) return
     radioActive = value
-    if (!eco && Math.min(canvas.clientWidth, canvas.clientHeight) <= 600) {
+    if (!eco && (mobile || Math.min(canvas.clientWidth, canvas.clientHeight) <= 600)) {
       backdrop.release()
       fitStage()
       controls.invalidate()

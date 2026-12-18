@@ -1,3 +1,4 @@
+import './diagnostic.css'
 import { bindMedia } from './sound'
 import Period from './Period'
 import { usePeriod } from './usePeriod'
@@ -14,6 +15,14 @@ function initialLanguage(): Locale {
 }
 
 // Keep a failed tab from restarting both WebGL and a video decoder on retry.
+const reportKey = 'coffee-break.last-failure'
+function previousReport(): string[] {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(reportKey) ?? 'null')
+    if (data && Date.now()-data.time < 1800000 && Array.isArray(data.lines)) return data.lines.slice(0,2)
+  } catch { /* Storage can be unavailable in private browsing. */ }
+  return []
+}
 const safeKey = 'coffee-break.graphics.safe'
 function safeSession() {
   try { return sessionStorage.getItem(safeKey) === '1' } catch { return false }
@@ -43,6 +52,9 @@ export default function Experience() {
   const [section, setSection] = useState<string | null>(null)
   const [view, setView] = useState<View>('starting')
   const [safe, setSafe] = useState(safeSession)
+  const [manualRadio] = useState(() => Math.min(innerWidth, innerHeight) <= 600 ||
+    (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches))
+  const [diagnostic, setDiagnostic] = useState<string[]>([])
   const [eco, setEco] = useState(safeSession)
   const changeEco = (value: boolean) => {
     setEco(value)
@@ -61,6 +73,27 @@ export default function Experience() {
     let recovered = false
     let stopped = false
 
+    let phase: string = 'starting'
+    let target = 'overview'
+    let history = previousReport()
+    function record(reason: string, error?: unknown) {
+      const model = el.dataset.model ?? 'init'
+      const radio = document.querySelector('.radio footer [role=status]')?.textContent ?? 'off'
+      const detail = error instanceof Error
+        ? [error.message, error.cause instanceof Error && error.cause.message].filter(Boolean).join(' · ')
+        : String(error || '')
+      const clean = detail.replace(/https?:\/\/[^\s]+/g,'[URL]').slice(0,160)
+      const lines = [
+        new Date().toTimeString().slice(0,8) + ' · ' + reason,
+        clean,
+        [phase, target, el.dataset.frame, el.dataset.zoom].filter(Boolean).join(' · '),
+        model + ' · ' + el.width + '×' + el.height + ' · YT ' + radio,
+      ]
+      history = [lines.filter(Boolean).join('\n'), ...history].slice(0,3)
+      setDiagnostic(history)
+      try { sessionStorage.setItem(reportKey, JSON.stringify({time:Date.now(),lines:history})) } catch { /* In memory only. */ }
+    }
+
     function protect() {
       rememberSafe(true)
       setSafe(true)
@@ -69,6 +102,8 @@ export default function Experience() {
 
     function fail(kind: Failure, error: unknown) {
       if (kind === 'gpu') protect()
+      if (!waiting) record(kind, error)
+      setSection(null)
       console.error('[Coffee Break]', kind, error)
       attempt.abort()
       setCafe(undefined)
@@ -78,6 +113,8 @@ export default function Experience() {
     function lost(event?: Event) {
       event?.preventDefault()
       if (stopped || waiting) return
+      record(recovered ? 'WebGL · loss-2' : 'WebGL · loss-1',
+        (event as WebGLContextEvent | undefined)?.statusMessage || 'webglcontextlost')
       protect()
       waiting = true
       attempt.abort()
@@ -91,6 +128,7 @@ export default function Experience() {
       timer = window.setTimeout(() => {
         if (waiting) {
           stopped = true
+          record('timeout', 'WebGL restore > 12 s')
           fail('gpu', 'WebGL restoration timeout')
         }
       }, 12000)
@@ -98,7 +136,9 @@ export default function Experience() {
 
     async function start(rebuilding: boolean) {
       const { signal } = attempt
-      let phase: string = 'starting'
+      phase = 'starting'
+      delete el.dataset.frame
+      delete el.dataset.zoom
       try {
         const { mountCafe } = await import('./renderer.mjs')
         signal.throwIfAborted()
@@ -106,9 +146,17 @@ export default function Experience() {
         const api = await mountCafe(el, next => {
           phase = next
           if (!signal.aborted && !rebuilding) setView(next)
-        }, setSection, signal, reduced)
+        }, name => {
+          target = name ?? 'overview'
+          setSection(name)
+        }, signal, reduced, error => {
+          if (signal.aborted) return
+          if ((error as {code?:string})?.code === 'context-lost') lost()
+          else fail('gpu', error)
+        })
         if (signal.aborted) return
         if (reduced) resume(api)
+        phase = 'ready'
         setCafe(api)
         setView('ready')
       } catch (error) {
@@ -154,6 +202,16 @@ export default function Experience() {
         <div className="loading" role="status" data-phase={view}>
           <strong>Coffee Break</strong>
           <span>{t.status[view]}</span>
+          {(failed || view === 'recovering') && diagnostic.length > 0 && (
+            <div className="crash-log">
+              <b>{locale === 'pt-BR' ? 'Diagnóstico' : locale === 'ja' ? '診断' : 'Diagnostics'} · CB-04</b>
+              {view === 'gpu' && diagnostic[0].includes('webglcontextlost') && (
+                <p>{locale === 'pt-BR' ? 'O navegador perdeu o contexto gráfico e não informou a causa.' :
+                  locale === 'ja' ? '描画コンテキストが失われました。原因は不明です。' : 'Graphics context lost. The browser did not report a cause.'}</p>
+              )}
+              {diagnostic.map((entry,i) => <pre key={i}>{entry}</pre>)}
+            </div>
+          )}
           {failed && <button onClick={() => location.reload()}>{t.retry}</button>}
         </div>
       )}
@@ -163,7 +221,7 @@ export default function Experience() {
           <Mute locale={locale} />
         </>
       )}
-      {view === 'ready' && cafe && <Radio cafe={cafe} autoOpen={!safe} locale={locale} hidden={!!section && section !== 'Projects'} />}
+      {view === 'ready' && cafe && <Radio cafe={cafe} autoOpen={!safe && !manualRadio} locale={locale} hidden={!!section && section !== 'Projects'} />}
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak cafe={cafe} section={section} locale={locale} change={change}
           eco={eco} setEco={changeEco} go={cafe ? cafe.go : setSection} />

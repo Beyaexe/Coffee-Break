@@ -86,7 +86,7 @@ export const windowFill = `
   }
 `
 
-export function createWindowLight(scene, camera) {
+export function createWindowLight(scene, camera, slices = 96) {
   const lamp = scene.children.find(o => o.isRectAreaLight && o.name.includes('Crepúsculo'))
   const initial = lamp.intensity
   const tint = new T.Color(), sky = new T.Color(), clear = new T.Color()
@@ -99,12 +99,12 @@ export function createWindowLight(scene, camera) {
   const uniforms = { orbit,fade,streak, windowLight: { value: map }, windowTint: { value: tint } }
   const volume=new T.Scene()
   const geo=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1))
-  geo.instanceCount=96
+  geo.instanceCount=slices
   const mat=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
     vertexShader:`uniform vec3 orbit;
     varying vec3 samplePos;
     void main(){
-      float d=.22+(float(gl_InstanceID)+.5)*.04666667;
+      float d=.22+(float(gl_InstanceID)+.5)*${(4.48 / slices).toFixed(9)};
       vec3 wp=vec3(vec2(1.195,.84)+uv*vec2(1.6,2.)-orbit.xy*d,-2.96+d);
       samplePos=vec3(uv,d);
       gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
@@ -121,7 +121,7 @@ export function createWindowLight(scene, camera) {
       // Dither each slice before additive blending into the 8-bit canvas.
       // A static threshold avoids flicker and keeps faint moonlight visible.
       float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))+d*13.244);
-      gl_FragColor=vec4(floor(windowTint*(1.03*v)+noise)/255.,1.);
+      gl_FragColor=vec4(floor(windowTint*(${(1.03 * 96 / slices).toFixed(4)}*v)+noise)/255.,1.);
     }`})
   mat.forceSinglePass=true
   const mesh=new T.Mesh(geo,mat)

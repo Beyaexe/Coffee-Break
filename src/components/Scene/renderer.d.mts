@@ -13,4 +13,5 @@ export function mountCafe(
   select: (name: string | null) => void,
   signal: AbortSignal,
   reduced?: boolean,
+  onRenderError?: (error: unknown) => void,
 ): Promise<Cafe>

@@ -1,0 +1,27 @@
+.loading:has(.crash-log) {
+  overflow-y: auto;
+  align-content: safe center;
+  padding: max(20px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+  grid-template-columns: minmax(0, 460px);
+  gap: 12px;
+}
+.crash-log {
+  background: #211e1c;
+  border: 1px solid #594839;
+  color: #ffe0bc;
+  border-radius: 12px;
+  padding: 14px;
+  text-align: left;
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: 14px;
+}
+.crash-log p { margin: 6px 0; color: #efdfcf }
+.crash-log pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 10px 0 0;
+  border-top: 1px solid #594839;
+  padding-top: 9px;
+  font: 12px/1.45 ui-monospace, monospace;
+}
