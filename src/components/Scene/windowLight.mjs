@@ -86,7 +86,10 @@ export const windowFill = `
   }
 `
 
-export function createWindowLight(scene, camera, slices = 96) {
+// Ganho lunar no celular. 1 restaura a luz original da janela e da órbita.
+const MOBILE_MOON_GAIN = 2.6
+
+export function createWindowLight(scene, camera, slices = 96, mobile = false) {
   const lamp = scene.children.find(o => o.isRectAreaLight && o.name.includes('Crepúsculo'))
   const initial = lamp.intensity
   const tint = new T.Color(), sky = new T.Color(), clear = new T.Color()
@@ -137,7 +140,7 @@ const axes=[[[-2.779890002739199e-17, 0.8910065293312073, 0.45399048924446106], 
   const basisA={value:new T.Matrix3()},basisB={value:new T.Matrix3()}
   Object.assign(uniforms,{energy,sourceDir,offsets,basisA,basisB,occluders:{value:shadow}})
   let power=0,morning=0,afternoon=0
-  function orient(hour,night,f){
+  function orient(hour,night,f,gain){
     afternoon=T.MathUtils.smoothstep(hour,13,16)*(1-T.MathUtils.smoothstep(hour,16,18))
     morning=(1-T.MathUtils.smoothstep(hour,7,10))*T.MathUtils.smoothstep(hour,6,6.8)
     const t=hour*4,i=Math.floor(t)%96,j=(i+1)%96,w=t-Math.floor(t)
@@ -146,7 +149,7 @@ const axes=[[[-2.779890002739199e-17, 0.8910065293312073, 0.45399048924446106], 
     offsets.value.set(i,j,w)
     sourceDir.value.fromArray(axes[i][0]).lerp(new T.Vector3(...axes[j][0]),w).normalize()
     hue.setRGB(.86,.58,.53).lerp(beam,f)
-    power=.48+f*(night?.45:.88)
+    power=(.48+f*(night?.45:.88))*gain
   }
   const haze=new T.Scene()
   const geometry=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1))
@@ -203,7 +206,7 @@ geometry.instanceCount=9
   function clouds(dt) {
     elapsed += dt
     age += dt
-    if (age >= duration) {
+    while (age >= duration) {
       age -= duration
       duration = 31 * (.34 + .32*random())
       opening = !opening
@@ -231,6 +234,7 @@ geometry.instanceCount=9
     const m=o.material
     if(m?.name?.includes("Vista")) views.set(m,[m.color.clone(),m.emissive?.clone()])
   })
+
   const cool=new T.Color()
   function update(hour){
     const u=((hour+18)%12)/12,a=Math.PI*u,k=Math.sin(a)
@@ -240,6 +244,7 @@ geometry.instanceCount=9
     beam.setRGB(...(night?[.34,.58,1]:[1,.39+.39*k,.12+.47*k]))
     const sun=night?0:f
     const moon=night?f:0
+    const gain=mobile ? 1+moon*(MOBILE_MOON_GAIN-1) : 1
     cool.setRGB(.52+.48*sun-.36*moon,.49+.51*sun-.20*moon,.72+.28*sun)
     for(const [m,[color,emit]] of views){
       m.color.copy(color).multiply(cool)
@@ -248,11 +253,13 @@ geometry.instanceCount=9
     clear.setRGB(.55,.48,.68).lerp(beam,f)
     sky.setRGB(.32,.42,.75)
     fade.value=f
-    profile={power:f*(night?2.28:4.1),diffuse:.54+f*(night?-.24:.46),clearDiffuse:.54+f*(night?-.08:.70)}
-    orient(hour,night,f)
+    profile={power:f*(night?2.28:4.1)*gain,diffuse:.54+f*(night?-.24:.46),clearDiffuse:.54+f*(night?-.08:.70)}
+    orient(hour,night,f,gain)
     bands(elapsed)
     set(amount.value)
   }
+
+
   const now=new Date()
   update(now.getHours()+now.getMinutes()/60+now.getSeconds()/3600)
   return {
@@ -277,8 +284,7 @@ geometry.instanceCount=9
         reset() { active = false; plants.reset(); set(.9) },
         advance(dt) {
           plants.advance(dt)
-          if (!active) return
-          const open=clouds(Math.min(dt,.15))
+          const open=clouds(dt)
           bands(elapsed)
           set(T.MathUtils.lerp(.32,.98,open))
         },

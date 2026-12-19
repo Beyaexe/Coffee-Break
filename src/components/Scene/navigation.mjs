@@ -1,6 +1,5 @@
 import { installMapTouch, touchProfile } from './touch.mjs'
 import * as T from 'three'
-import { createMotion } from './motion.ts'
 
 // Azimuth and elevation. Framing is calculated from the projected geometry.
 const shots = {
@@ -24,7 +23,7 @@ export function navigation({
   canvas,
   c,
   ctl,
-  draw,
+  motion,
   root,
   batch,
   fitStage,
@@ -111,15 +110,42 @@ export function navigation({
   const home = state()
   let origin = home,
     active = null
-  const motion = createMotion(draw, signal)
   const { invalidate } = motion
+  let step, elapsed = 0, previous
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  function move(next) {
+    step = next
+    elapsed = 0
+    previous = undefined
+    invalidate()
+  }
+  const traveling = () => Boolean(step)
+  const pointers = new Set()
+  let lastWheel = -Infinity
+  canvas.addEventListener('pointerdown', event => { pointers.add(event.pointerId) }, capture)
+  window.addEventListener('pointerup', event => { pointers.delete(event.pointerId) }, capture)
+  window.addEventListener('pointercancel', event => { pointers.delete(event.pointerId) }, capture)
+  window.addEventListener('blur', () => pointers.clear(), { signal })
+  canvas.addEventListener('wheel', () => { lastWheel = performance.now() }, capture)
+  motion.camera({
+    active: traveling,
+    interacting: () => traveling() || pointers.size > 0 || performance.now() - lastWheel < 200,
+    pause() { previous = undefined },
+    advance(now) {
+      if (!step) return false
+      if (previous !== undefined) elapsed += now - previous
+      previous = now
+      if (!step(reduced.matches ? Infinity : elapsed)) step = undefined
+      return true
+    },
+  })
   // A language change can resize an open dialog without resizing the canvas.
   let panelChanged = false, panelHeight = 0
   const panelObserver = new ResizeObserver(([entry]) => {
     if (!entry.target.open || !preset || preset !== active) return
     const height = entry.target.offsetHeight
     panelChanged = height !== panelHeight
-    if (panelChanged && !motion.traveling) travel({ preset }, true)
+    if (panelChanged && !traveling()) travel({ preset }, true)
   })
   function destination(name) {
     if (name === 'home') return { ...home, zoom: overviewZoom(canvas) }
@@ -168,7 +194,7 @@ export function navigation({
     const endYaw =
       from.angle.theta + Math.atan2(Math.sin(delta), Math.cos(delta))
     ctl.enabled = false
-    motion.move((elapsed) => {
+    move((elapsed) => {
       if (!to || (panelChanged && preset && preset === active)) {
         to = preset ? destination(preset) : view
       }
@@ -206,7 +232,7 @@ export function navigation({
       beforeMenu = null
       return
     }
-    if (!active && name && !motion.traveling) origin = state()
+    if (!active && name && !traveling()) origin = state()
     active = name
     select(name)
     travel(name ? { preset: name } : origin)
@@ -240,9 +266,9 @@ export function navigation({
   }
   // Um gesto assume o controle da câmera mesmo durante uma transição.
   function takeControl() {
-    if (!motion.traveling || active === 'DailySpecials') return
+    if (!traveling() || active === 'DailySpecials') return
     preset = null
-    motion.move()
+    move()
     ctl.enabled = true
     ctl.update()
   }
@@ -296,7 +322,7 @@ export function navigation({
   listen('pointerdown', (e) => {
     completed = null
     tap =
-      !motion.traveling &&
+      !traveling() &&
       e.isPrimary &&
       e.button === 0 &&
       !e.shiftKey &&
@@ -318,7 +344,7 @@ export function navigation({
     if (
       !start ||
       start.pointerId !== e.pointerId ||
-      motion.traveling ||
+      traveling() ||
       Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6
     )
       return
@@ -356,7 +382,7 @@ export function navigation({
   const shift = new T.Vector3()
   function cameraChanged() {
     // Recentrar só no fim do afastamento, mantendo o ângulo escolhido.
-    if (!motion.traveling && c.zoom < previousZoom && c.zoom < 1.3) {
+    if (!traveling() && c.zoom < previousZoom && c.zoom < 1.3) {
       const range = Math.min(previousZoom, 1.3) - ctl.minZoom
       const weight = 1 - (c.zoom - ctl.minZoom) / range
       shift.subVectors(home.focus, ctl.target).multiplyScalar(weight)
@@ -365,18 +391,15 @@ export function navigation({
       c.updateMatrixWorld()
     }
     previousZoom = c.zoom
-    if (!motion.traveling) preset = null
+    if (!traveling()) preset = null
     invalidate()
   }
   ctl.addEventListener('change', cameraChanged)
   return {
     zones: new Map(batch.targets.map(item => [item.name, item === shelf ? books : [item]])),
     go,
-    burst: motion.burst,
-    ambient: motion.ambient,
     invalidate,
     economy(value) {
-      motion.economy(value)
       setEco(value)
       fitStage()
       invalidate()

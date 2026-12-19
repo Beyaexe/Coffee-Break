@@ -63,16 +63,14 @@ export function createFoliage(root, camera, canvas) {
     get active() { return ivyVisible || leavesVisible },
     visible() {
       ivyVisible = ivy.visible()
-      if (!ivyVisible) ivy.reset()
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
       pixels.value = canvas.width * camera.zoom / (camera.right - camera.left)
       leavesVisible = false
       for (const { mesh, box, amplitude } of groups) {
         // Include subpixel foliage in the backdrop until zoom reveals its movement.
         if (amplitude * pixels.value > .5 && frustum.intersectsBox(box)) {
-          mesh.layers.enable(1)
           leavesVisible = true
-        } else mesh.layers.disable(1)
+        }
       }
       return ivyVisible || leavesVisible
     },
@@ -82,9 +80,8 @@ export function createFoliage(root, camera, canvas) {
       wind.set(0,0,0,0)
     },
     advance(dt) {
-      if (ivyVisible) ivy.advance(dt)
-      if (!leavesVisible) return
-      t += Math.min(.15, dt)
+      ivy.advance(dt)
+      t += dt
       const strength = .61 + .24*Math.sin(.55*t) + .15*Math.sin(.87*t)
       const slow = 1.36*t + .31*Math.sin(.72*t)
       const fast = 2.42*t + .19*Math.sin(1.13*t)

@@ -47,7 +47,7 @@ function reset(p, pool) {
   p.age = 0
 }
 
-export function installPetals(scene, camera, { burst }, signal) {
+export function installPetals(scene, camera) {
   const geometry = petal()
   const alpha = new T.InstancedBufferAttribute(new Float32Array(count), 1)
   geometry.setAttribute('opacityFactor', alpha.setUsage(T.DynamicDrawUsage))
@@ -62,7 +62,7 @@ export function installPetals(scene, camera, { burst }, signal) {
       shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a*=fade;')
   }
   const mesh = new T.InstancedMesh(geometry, material, count)
-  mesh.name = 'Sakura • Pétalas da entrada'
+  mesh.name = 'Sakura â€¢ PÃ©talas da entrada'
   mesh.visible = false
   mesh.raycast = () => {}
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -83,11 +83,14 @@ export function installPetals(scene, camera, { burst }, signal) {
     return frustum.setFromProjectionMatrix(projection).intersectsBox(region)
   }
   function update(dt) {
-    mesh.visible = true
     for (let i = 0; i < count; i++) {
       const p = pool[i]
       p.age += dt
-      if (p.age >= p.life) reset(p, pool)
+      while (p.age >= p.life) {
+        const remainder = p.age - p.life
+        reset(p, pool)
+        p.age = remainder
+      }
       const u = Math.min(1, p.age / p.fall)
       const flutter = p.phase + u*p.freq
       const sway = Math.sin(Math.PI*u)
@@ -109,36 +112,10 @@ export function installPetals(scene, camera, { burst }, signal) {
     alpha.needsUpdate = mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true
   }
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let eco = false, active = false, timer, last = 0
-  function start() {
-    clearTimeout(timer)
-    if (active || eco || reduced.matches || signal.aborted || document.hidden) return
-    active = burst(stream)
-    if (!active) timer = setTimeout(start, 800)
+  update(0)
+  return {
+    mesh,
+    advance: update,
+    present(enabled) { mesh.visible = enabled && visible() },
   }
-  const stream = {
-    durationMs: 60000, visible,
-    sample(progress) {
-      if (!progress) {
-        mesh.visible = active = false
-        last = 0
-        timer = setTimeout(start, 800)
-        return
-      }
-      const now = progress * 60
-      update(Math.min(.15, now - last))
-      last = now
-    },
-    finish() {
-      active = false
-      last = 0
-      timer = setTimeout(start, 0)
-    },
-  }
-  document.addEventListener('visibilitychange', start, { signal })
-  reduced.addEventListener('change', start, { signal })
-  signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
-  start()
-  return { mesh, economy(value) { eco = value; start() } }
 }

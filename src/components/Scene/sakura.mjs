@@ -68,11 +68,6 @@ export function withSakura(foliage, root, camera) {
       const plants = foliage.visible()
       view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       visible = frustum.setFromProjectionMatrix(view).intersectsBox(area)
-      if (!visible) wind.setScalar(0)
-      for (const mesh of meshes) {
-        if (visible) mesh.layers.enable(1)
-        else mesh.layers.disable(1)
-      }
       return visible || plants
     },
     reset() {
@@ -82,8 +77,7 @@ export function withSakura(foliage, root, camera) {
     },
     advance(dt) {
       foliage.advance(dt)
-      if (!visible) return
-      time += Math.min(.15, dt)
+      time += dt
       const gust = (.68 + .21*Math.sin(.55*time) + .11*Math.sin(.87*time)) *
         T.MathUtils.smoothstep(time, 0, 1)
       const wave = 1.18*time + .32*Math.sin(.72*time)

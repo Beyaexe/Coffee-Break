@@ -77,8 +77,8 @@ export function installRadio(mesh,scene,camera,canvas,signal,invalidate) {
   reduce.addEventListener('change',sync,{signal})
   playing=!!audio&&!audio.paused&&!audio.muted
   led.value=Number(playing)
-  function advance(dt){
-    age+=dt
+  function present(){
+    age=audio?.currentTime || 0
     for(let i=0;i<3;i++){
       const t=(age*.36+i/3)%1
       const w=Math.min(1,Math.sin(t*Math.PI)*2.6)
@@ -88,8 +88,8 @@ export function installRadio(mesh,scene,camera,canvas,signal,invalidate) {
     }
     pos.needsUpdate=colors.needsUpdate=true
   }
-  advance(0)
-  return {notes,advance,
+  present()
+  return {notes,present,
     hour(h){dial.value=Number(h<6||h>=18)},
     refresh(eco){
       compact=canvas.clientHeight>canvas.clientWidth && camera.zoom>5

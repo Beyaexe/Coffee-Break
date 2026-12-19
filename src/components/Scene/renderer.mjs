@@ -1,3 +1,4 @@
+import { pantryInk, applyInk } from './pantry.mjs'
 import { installRadio } from './radio3d.mjs'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -13,6 +14,8 @@ import { createFoliage } from './foliage.mjs'
 import { createBackdrop } from './backdrop.mjs'
 import { createDiscovery } from './discovery.mjs'
 import { installPetals } from './petals.mjs'
+import { createAnimations } from './animation.ts'
+import { createMotion } from './motion.ts'
 
 // Um renderizador por canvas. O cancelamento libera os recursos ao desmontar a cena.
 export async function mountCafe(canvas, status, select, signal, reduced = false, onRenderError) {
@@ -122,14 +125,15 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   ctl.target.copy(target)
   ctl.update()
   ctl.enabled = false
+  let closeDetail = false
   let eco = reduced
   let radioActive = !reduced && !mobile
   function fitStage() {
     const width = Math.max(1, canvas.clientWidth),
       height = Math.max(1, canvas.clientHeight)
     const compact = mobile || Math.min(width, height) <= 600
-    const limit = eco ? 720 : compact ? 960 : 1320
-    const pixels = eco ? 322000 : compact ? (radioActive ? 460000 : 610000) : 1080000
+    const limit = eco ? 720 : compact ? 1080 : 1920
+    const pixels = eco ? 322000 : compact ? (radioActive ? 460000 : closeDetail ? 830000 : 610000) : 2073600
     const scale = Math.min(
       devicePixelRatio,
       compact ? 2 : 3,
@@ -173,6 +177,8 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     }
   }
   const batch = prepare(root)
+  const ink = reduced ? null : pantryInk()
+  if (ink) cleanup.push(()=>ink.dispose())
   const data = await radioFile
   checkContext()
   const receiver = data && await new GLTFLoader().parseAsync(data,'').then(g=>g.scene.getObjectByName('CoffeeBreak_Radio')).catch(()=>null)
@@ -186,7 +192,11 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     if (m.map) m.map.anisotropy = 4
     if (m.sheen) m.sheen *= 0.12
     if (m.emissiveMap || /CS708/.test(m.name)) m.emissiveIntensity *= 1.24
+    const labeled = ink && m.name.includes('Emporio') && m.metalness === 0
+    // The metallic channel contributes zero. Keep the packed roughness map.
+    if (labeled) m.metalnessMap = null
     m.onBeforeCompile = (shader) => {
+      if(labeled) applyInk(shader,ink)
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <tonemapping_fragment>',
         `
@@ -205,7 +215,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
         )
     }
     m.customProgramCacheKey = () =>
-      /Vitrine|Cristal/.test(m.name) ? 'edge' : 'regular'
+      /Vitrine|Cristal/.test(m.name) ? 'edge' : labeled ? 'pantry' : 'regular'
   }
   status('lighting')
   const gen = new T.PMREMGenerator(r),
@@ -769,31 +779,49 @@ void main(){
     filter.dispose()
     quad.traverse((o) => o.geometry?.dispose())
   })
-  const daylight = createWindowLight(scene, c, mobile ? 32 : 96)
+  const daylight = createWindowLight(scene, c, mobile ? 32 : 96, mobile)
   cleanup.push(daylight.dispose)
+  const animations = createAnimations(signal)
+  const motion = createMotion(drawSafely, animations, signal, mobile)
+  animations.economy(eco)
   const plants = withSakura(createFoliage(root, c, canvas), root, c)
-  const foliage = daylight.wrap(plants, () => controls.invalidate())
-  const radio = receiver && installRadio(receiver,scene,c,canvas,signal,()=>controls.invalidate())
+  const foliage = daylight.wrap(plants, motion.invalidate)
+  const radio = receiver && installRadio(receiver,scene,c,canvas,signal,motion.invalidate)
   const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight)
   cleanup.push(backdrop.dispose)
   let petals, discovery
+  let lastSceneChange = -Infinity
   function draw(ambientOnly = false) {
-    if (!ambientOnly && discovery) {
-      discovery.refresh()
-      discovery.update(0)
+    const now = performance.now()
+    if (!ambientOnly) lastSceneChange = now
+    // Hysteresis avoids reallocating targets on every pinch frame.
+    if (mobile && !eco && !reduced && !ambientOnly && (closeDetail ? c.zoom < 2.5 : c.zoom > 3.5)) {
+      closeDetail = !closeDetail
+      backdrop.release()
+      fitStage()
     }
-    if (!ambientOnly) canvas.dataset.zoom = '×' + c.zoom.toFixed(1)
-    const pass = ambientOnly ? 'ambient' : 'scene'
-    if (canvas.dataset.frame !== pass) canvas.dataset.frame = pass
-    const music = radio?.refresh(eco)
-    const moving = !eco && (music || petals?.mesh.visible || foliage.active || discovery?.points.visible)
-    if (ambientOnly && petals && moving) {
+    if (!ambientOnly) {
+      c.updateMatrixWorld()
+      foliage.visible()
+      discovery?.refresh()
+      canvas.dataset.zoom = '×' + c.zoom.toFixed(1)
+    }
+    const enabled = animations.active
+    petals?.present(enabled)
+    discovery?.present(enabled)
+    radio?.refresh(!enabled)
+    radio?.present()
+    // Cache management is a presentation policy. The animation clock keeps
+    // advancing irrespective of the cost or selection of these render passes.
+    const useCache = ambientOnly && enabled && !motion.interacting && now - lastSceneChange >= 200
+    canvas.dataset.frame = useCache ? 'ambient' : 'scene'
+    if (useCache && petals && discovery) {
       r.info.reset()
       backdrop.draw(petals.mesh, discovery.points, radio?.notes)
       if (!reduced) daylight.air(r)
       return
     }
-    if (!moving) backdrop.release()
+    if (!enabled) backdrop.release()
     else backdrop.invalidate()
     batch.detail((r.domElement.width * c.zoom) / (c.right - c.left))
     orientLamps()
@@ -828,20 +856,21 @@ void main(){
   if (shaderFailed) throw failure('gpu', 'Shader compilation failed')
   if (!submitted || !gl.drawingBufferWidth || !gl.drawingBufferHeight ||
       error !== gl.NO_ERROR) throw failure('gpu', 'First frame failed, WebGL error ' + error)
+  function drawSafely(ambientOnly) {
+    if (signal.aborted) return
+    try {
+      draw(ambientOnly)
+      if (shaderFailed) throw failure('gpu', 'Shader compilation failed during draw')
+    } catch (error) {
+      if (!onRenderError) throw error
+      onRenderError(gl.isContextLost() ? failure('context-lost','WebGL context lost') : error)
+    }
+  }
   const controls = navigation({
     canvas,
     c,
     ctl,
-    draw(ambientOnly) {
-      if (signal.aborted) return
-      try {
-        draw(ambientOnly)
-        if (shaderFailed) throw failure('gpu', 'Shader compilation failed during draw')
-      } catch (error) {
-        if (!onRenderError) throw error
-        onRenderError(gl.isContextLost() ? failure('context-lost','WebGL context lost') : error)
-      }
-    },
+    motion,
     root,
     batch,
     fitStage,
@@ -852,22 +881,23 @@ void main(){
     signal,
     setEco: (value) => {
       eco = value
-      petals.economy(value)
+      animations.economy(value)
     },
   })
   cleanup.push(controls.dispose)
-  petals = installPetals(scene, c, controls, signal)
+  petals = installPetals(scene, c)
   discovery = createDiscovery(controls.zones, c, canvas, stencil, byName('DailySpecials_Slate'))
   if (discovery.rim) scene.add(discovery.rim.mask, discovery.rim.edge)
   scene.add(discovery.points)
-  controls.ambient({
-    visible() {
-      const green = foliage.visible()
-      return discovery.refresh() || green || !!radio?.refresh(eco)
+  animations.connect({
+    advance(dt) {
+      petals.advance(dt)
+      foliage.advance(dt)
+      discovery.advance(dt)
     },
-    advance(dt) { foliage.advance(dt); discovery.advance(dt); if(radio?.notes.visible) radio.advance(dt) },
     reset: foliage.reset,
-  })
+  }, motion.invalidate)
+  motion.start()
   function setRadioActive(value) {
     if (signal.aborted || value === radioActive) return
     radioActive = value
@@ -877,5 +907,5 @@ void main(){
       controls.invalidate()
     }
   }
-  return Object.assign(controls, { radioActive: setRadioActive, markAbout: () => discovery.visit('About'), setHour(hour) { radio?.hour(hour); foliage.setHour(hour) } })
+  return Object.assign(controls, { radioActive: setRadioActive, markAbout: () => { discovery.visit('About'); motion.invalidate() }, setHour(hour) { radio?.hour(hour); foliage.setHour(hour) } })
 }

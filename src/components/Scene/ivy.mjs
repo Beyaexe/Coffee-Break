@@ -45,7 +45,7 @@ export function createIvy(root, camera) {
     },
     reset() { bend.set(0,0,0,0) },
     advance(dt) {
-      t += Math.min(dt, .15)
+      t += dt
       const breath = .66 + .21*Math.sin(.57*t) + .13*Math.sin(.97*t)
       const phase = 1.53*t + .32*Math.sin(.83*t)
       const sway = .8*Math.sin(phase) + .2*Math.sin(2.67*t)

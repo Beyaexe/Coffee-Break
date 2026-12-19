@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import type { Cafe } from './renderer.mjs'
 
 
-function localHour() {
-  const now = new Date()
+function localHour(timestamp = Date.now()) {
+  const now = new Date(timestamp)
   return now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600
 }
 
@@ -13,12 +13,17 @@ export function usePeriod(cafe?: Cafe) {
   useEffect(() => {
     if (!cafe) return
     let timer: number
+    let lastSample = -1
     function sync() {
       clearTimeout(timer)
       if (document.hidden) return
-      const current = (localHour() + (inverted ? 12 : 0)) % 24
-      cafe?.setHour(current)
-      setHour(current)
+      const sample = Math.floor(Date.now() / 10000) * 10000
+      if (sample !== lastSample) {
+        const current = (localHour(sample) + (inverted ? 12 : 0)) % 24
+        cafe?.setHour(current)
+        setHour(current)
+        lastSample = sample
+      }
       timer = window.setTimeout(sync, 10000 - Date.now() % 10000)
     }
     const events = ['pageshow', 'focus']

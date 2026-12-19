@@ -103,14 +103,23 @@ export function createDiscovery(zones, camera, canvas, stencil, slate) {
   points.name = 'Discovery'
   points.renderOrder = 5
   const frustum = new T.Frustum(), view = new T.Matrix4()
-  function update(dt) {
-    let n = 0
+  function advance(dt) {
     for (const p of particles) {
-      if (!p.group.visible) continue
+      if (p.group.visited) continue
       p.age += dt / p.life
       if (p.age >= 1) {
-        p.age -= 1
+        p.age %= 1
+        p.needsSpawn = true
+      }
+    }
+  }
+  function present(enabled) {
+    let n = 0
+    for (const p of particles) {
+      if (!enabled || !p.group.visible || p.group.visited) continue
+      if (p.needsSpawn) {
         p.group.spawn(p.origin, toward, p.slot)
+        p.needsSpawn = false
       }
       const u = p.age, a = Math.sin(Math.PI * u)
       const sway = .014 * u * Math.sin(p.phase + 4 * u)
@@ -131,17 +140,17 @@ export function createDiscovery(zones, camera, canvas, stencil, slate) {
     return points.visible
   }
   return {
-    points, rim, visited, refresh, update,
+    points, rim, visited, refresh, present, advance,
     visit(name) {
       if (!groups.has(name)) return
       groups.get(name).visible = false
+      groups.get(name).visited = true
       groups.delete(name)
       visited.add(name)
       mark(name)
       rim?.rebuild()
       try { sessionStorage.setItem(key, JSON.stringify([...visited])) } catch { /* In-memory fallback. */ }
     },
-    advance(dt) { if (points.visible) update(Math.min(.15, dt)) },
   }
 }
 // One stencil silhouette for all remaining targets. It stays in the cached background.
