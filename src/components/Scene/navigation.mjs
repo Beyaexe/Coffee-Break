@@ -10,7 +10,7 @@ const shots = {
   Education: [-73, 10],
   Skills: [-16, 12],
   Languages: [-69, 13],
-  Projects: [-76, 11],
+  Projects: [-58, 11],
   Contact: [-20, 26],
 }
 
@@ -153,8 +153,8 @@ export function navigation({
     const width = canvas.clientWidth, height = canvas.clientHeight
     const menu = name === 'DailySpecials'
     // Use the space left by the real dialog or dock, including safe-area margins.
-    const overlay = canvas.parentElement.querySelector(name === 'CoffeeBreak_Radio' ? '.station' : name !== 'Projects' ? 'dialog:not(.station)' : '.dock')
-    const panel = name !== 'Projects' && overlay?.open ? overlay : null
+    const overlay = canvas.parentElement.querySelector(name === 'CoffeeBreak_Radio' ? '.station' : 'dialog:not(.station)')
+    const panel = overlay?.open ? overlay : null
     panelChanged = false
     if (panel) {
       panel.style.removeProperty('translate')
@@ -162,10 +162,10 @@ export function navigation({
       panelObserver.observe(panel)
     }
     const rect = overlay?.getBoundingClientRect()
-    const below = name === 'Projects' || !rect?.width || Math.abs(rect.left + rect.right - width) < 2
+    const below = !rect?.width || Math.abs(rect.left + rect.right - width) < 2
     const freeW = below ? width : rect.left
     const freeH = below ? (rect?.top || height - 72) : height
-    const fill = name === 'CoffeeBreak_Radio' ? .58 : menu ? .88 : name === 'Languages' ? .92 : name === 'Education' ? .81 : .86
+    const fill = name === 'CoffeeBreak_Radio' ? .58 : name === 'Projects' ? .94 : menu ? .88 : name === 'Languages' ? .92 : name === 'Education' ? .81 : .86
     const pixels = Math.min(freeW * fill / size.x, freeH * .80 / size.y)
     const zoom = T.MathUtils.clamp(pixels * (c.right-c.left) / width, ctl.minZoom, ctl.maxZoom)
     const unit = (c.right-c.left) / (width * zoom)

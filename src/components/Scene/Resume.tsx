@@ -1,5 +1,6 @@
 import { contacts, copy, type Locale } from './profile'
 import { Experience, Education } from './timeline'
+import Projects from './Projects'
 
 const skills = [
   ['Análise de sistemas e negócios','Systems and business analysis','システム・業務分析','Scrum, Kanban',
@@ -92,6 +93,7 @@ function Timeline({locale, work}:{locale:Locale, work:boolean}) {
 export default function Resume({page,locale}:{page:string,locale:Locale}) {
   const t = copy[locale]
   const i = {'pt-BR':0,en:1,ja:2}[locale]
+  if (page==='Projects') return <Projects locale={locale}/>
   if (page==='Experience'||page==='Education') return <Timeline locale={locale} work={page==='Experience'}/>
   if (page==='Skills') return <article className="resume">
     {skills.map(row=><section key={row[0]}>

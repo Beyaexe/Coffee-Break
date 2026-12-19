@@ -114,3 +114,105 @@ dialog.reader[open] { display:flex; flex-direction:column } .reader .card { min-
 @media (orientation: portrait) {
   .loading ~ dialog[open] { margin-block: auto }
 }
+
+/* Projects share the reader's scroll, keyboard and focus behavior. */
+.projects-reader .project-entry {
+  padding-block: 1rem 1.2rem;
+}
+.projects-reader .project-entry + .project-entry {
+  border-top: 1px solid #c9936155;
+}
+.project-heading {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  margin-bottom: .85rem;
+}
+.project-heading > div { min-width: 0 }
+.projects-reader .project-heading h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.projects-reader .project-meta {
+  color: #e3c5a9;
+  font-size: .84rem;
+  margin: .22rem 0 0;
+  line-height: 1.4;
+}
+.project-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border: 1px solid #f6d1a536;
+  border-radius: 14px;
+  object-fit: cover;
+  overflow: hidden;
+  background-color: #1d1918;
+}
+.project-icon--yo {
+  background: radial-gradient(circle at 25% 20%, #6b413d, transparent 75%), linear-gradient(145deg, #442a32, #211b22);
+  color: #ffe1be;
+  font-size: 1.95rem;
+  font-weight: 800;
+}
+.project-icon--mine {
+  background-color: #3c4035;
+  background-image: linear-gradient(#d6c5a630 1px, transparent 1px), linear-gradient(90deg,#d6c5a630 1px,transparent 1px);
+  background-size: 15px 15px;
+  color: #ffd39d;
+  font-size: 2.3rem;
+  text-shadow: 0 1px 4px #000;
+}
+.projects-reader .project-entry p { margin: .55rem 0 }
+.projects-reader h3 {
+  margin: 1rem 0 .45rem;
+  color: #ffdaaa;
+  font-size: .9rem;
+}
+.project-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  list-style: none;
+  margin: 0;
+  padding: .65rem;
+  background: repeating-linear-gradient(135deg,#ffffff05 0 2px,#0000000a 2px 4px), #1b1b1b;
+  border: 1px solid #9f84633b;
+  border-radius: 10px;
+}
+.project-tools li {
+  font-size: .79rem;
+  color: #f6e7d6;
+  background: #353130;
+  border: 1px solid #c9936145;
+  padding: .22rem .48rem;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.project-links { display: grid; gap: .45rem; margin-top: .8rem }
+.projects-reader .project-links a {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .45rem .75rem;
+  font-size: .88rem;
+}
+.project-links a > span:last-child { margin-left: auto }
+.projects-reader .project-visit {
+  background: #ffdbad;
+  color: #35251e;
+  font-weight: 700;
+}
+.projects-reader .project-visit:hover,
+.projects-reader .project-visit:focus-visible { background: #ffe9cb }
+@media (orientation: portrait), (max-width: 709px) {
+  dialog.projects-reader { max-height: 59dvh }
+  .project-heading { gap: .65rem }
+  .project-icon { width: 52px; height: 52px }
+  .projects-reader .project-heading h2 { font-size: 1.13rem }
+}
+@media (orientation: landscape) and (max-height: 529px) {
+  dialog.projects-reader { max-height: 94dvh }
+}

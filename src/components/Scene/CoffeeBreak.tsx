@@ -1,4 +1,3 @@
-import {useEffect} from 'react'
 import type {Cafe} from './renderer.mjs'
 import Panel from './Panel'
 import Resume from './Resume'
@@ -11,14 +10,8 @@ export default function CoffeeBreak({cafe,section,go,locale,change,eco,setEco}:{
 }){
  const t=copy[locale]
  const menu=section===index
- const page=section==='Projects'?null:section
+ const page=section
  const close=()=>go(null)
- useEffect(()=>{
-   if(!section||page)return
-   const back=(e:KeyboardEvent)=>{if(e.key==='Escape')cafe?.go(null)}
-   window.addEventListener('keydown',back)
-   return ()=>window.removeEventListener('keydown',back)
- },[section,page,cafe])
   return (
     <>
       <div className="dock" hidden={!!page}>
@@ -59,7 +52,7 @@ export default function CoffeeBreak({cafe,section,go,locale,change,eco,setEco}:{
       <Panel page={page} title={menu?'Coffee Break':t.labels[ids.findIndex(id=>id===page)]} locale={locale} change={change} close={close}>
         {menu ? <>
           <nav aria-label={t.menu}>
-            {ids.map((id,i)=><button key={id} disabled={!cafe&&id==='Projects'} onClick={()=>go(id)}>
+            {ids.map((id,i)=><button key={id} onClick={()=>go(id)}>
               {t.labels[i]}<span aria-hidden="true">↗</span>
             </button>)}
           </nav>

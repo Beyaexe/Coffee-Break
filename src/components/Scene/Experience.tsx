@@ -209,13 +209,13 @@ export default function Experience() {
           {failed && <button onClick={() => location.reload()}>{t.retry}</button>}
         </div>
       )}
-      {view === 'ready' && (!section || section === 'Projects') && (
+      {view === 'ready' && !section && (
         <>
           <Period locale={locale} {...period} />
           <Mute locale={locale} />
         </>
       )}
-      <NativeRadio ready={view === 'ready'} locale={locale} focused={section === 'CoffeeBreak_Radio'} onReturn={()=>cafe?.go(null)} hidden={!!section && section !== 'Projects' && section !== 'CoffeeBreak_Radio'} />
+      <NativeRadio ready={view === 'ready'} locale={locale} focused={section === 'CoffeeBreak_Radio'} onReturn={()=>cafe?.go(null)} hidden={!!section && section !== 'CoffeeBreak_Radio'} />
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak cafe={cafe} section={section === 'CoffeeBreak_Radio' ? null : section} locale={locale} change={change}
           eco={eco} setEco={changeEco} go={cafe ? cafe.go : setSection} />
