@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { musicRef } from './channels'
+import { audioBase as base, musicRef } from './channels'
 import { isMuted, onSoundChange, setBlocked } from './sound'
 import type { Locale } from './profile'
 import tracks from './playlist.json'
@@ -7,7 +7,6 @@ import { reorder } from './radioQueue'
 import Mute from './Mute'
 import './radio.css'
 
-const base = import.meta.env.VITE_RADIO_BASE || 'https://pub-3c087c82dabd45e39e9eb9176ecc1efe.r2.dev/'
 const labels = {
   'pt-BR': ['Tocar','Pausar','Próxima faixa','Fechar','Falha no áudio. Tente novamente.','Faixa anterior','Aleatório','Fila','Posição da música','Abrir rádio','Voltar ao player','Abrir playlist','Carregando…'],
   en: ['Play','Pause','Next track','Close','Audio failed. Try again.','Previous track','Shuffle','Queue','Seek','Open radio','Back to player','Open playlist','Loading…'],
@@ -61,7 +60,7 @@ export default function NativeRadio({ready,hidden,locale,focused,onReturn}:{focu
   const visible=ready&&!hidden
   useEffect(()=>{
     const audio=musicRef.current!
-    audio.volume=.5
+    audio.volume=.75
     let pos=0, attempt=0
     let waiting=false, firstGesture=false, started=false, random=true
     function play(retry=false) {

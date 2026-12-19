@@ -36,7 +36,7 @@ function rememberSafe(value: boolean) {
 type Failure = 'network' | 'init' | 'load' | 'gpu'
 type View = Phase | 'recovering' | 'ready' | Failure
 
-export default function Experience() {
+export default function Experience({onReady}: {onReady: (ready: boolean) => void}) {
   const [locale, change] = useState(initialLanguage)
   const t = copy[locale]
   useEffect(() => {
@@ -49,6 +49,7 @@ export default function Experience() {
   const period = usePeriod(cafe)
   const [section, setSection] = useState<string | null>(null)
   const [view, setView] = useState<View>('starting')
+  useEffect(() => { onReady(view === 'ready') }, [view, onReady])
   const [diagnostic, setDiagnostic] = useState<string[]>([])
   const [eco, setEco] = useState(safeSession)
   const changeEco = (value: boolean) => {
