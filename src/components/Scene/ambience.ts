@@ -1,15 +1,7 @@
 import { audioBase } from './channels'
 import { isMuted, onSoundChange } from './sound'
 
-let climate: 'rain-window' | 'wind' | undefined
-
-function visitClimate() {
-  if (climate) return climate
-  const requested = new URLSearchParams(location.search).get('clima')
-  if (requested === 'chuva') return climate = 'rain-window'
-  if (requested === 'vento') return climate = 'wind'
-  return climate = Math.random() < .3 ? 'rain-window' : 'wind'
-}
+import { visitClimate } from './weather'
 
 // 50 ms of digital silence to unlock the persistent effects element on a gesture.
 const silentCue = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'

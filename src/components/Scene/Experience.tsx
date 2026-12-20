@@ -48,6 +48,8 @@ export default function Experience({onReady}: {onReady: (ready: boolean) => void
   const [cafe, setCafe] = useState<Cafe>()
   const period = usePeriod(cafe)
   const [section, setSection] = useState<string | null>(null)
+  const [radioModal, setRadioModal] = useState(false)
+  useEffect(() => { cafe?.rainModal(Boolean(section) || radioModal) }, [cafe, section, radioModal])
   const [view, setView] = useState<View>('starting')
   useEffect(() => { onReady(view === 'ready') }, [view, onReady])
   const [diagnostic, setDiagnostic] = useState<string[]>([])
@@ -216,7 +218,7 @@ export default function Experience({onReady}: {onReady: (ready: boolean) => void
           <Mute locale={locale} />
         </>
       )}
-      <NativeRadio ready={view === 'ready'} locale={locale} focused={section === 'CoffeeBreak_Radio'} onReturn={()=>cafe?.go(null)} hidden={!!section && section !== 'CoffeeBreak_Radio'} />
+      <NativeRadio ready={view === 'ready'} locale={locale} focused={section === 'CoffeeBreak_Radio'} onOpenChange={setRadioModal} onReturn={()=>cafe?.go(null)} hidden={!!section && section !== 'CoffeeBreak_Radio'} />
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak cafe={cafe} section={section === 'CoffeeBreak_Radio' ? null : section} locale={locale} change={change}
           eco={eco} setEco={changeEco} go={cafe ? cafe.go : setSection} />

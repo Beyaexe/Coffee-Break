@@ -16,6 +16,8 @@ import { createDiscovery } from './discovery.mjs'
 import { installPetals } from './petals.mjs'
 import { createAnimations } from './animation.ts'
 import { createMotion } from './motion.ts'
+import { visitClimate } from './weather.ts'
+import { installRain } from './rain.mjs'
 
 // Um renderizador por canvas. O cancelamento libera os recursos ao desmontar a cena.
 export async function mountCafe(canvas, status, select, signal, reduced = false, onRenderError) {
@@ -787,7 +789,13 @@ void main(){
   const plants = withSakura(createFoliage(root, c, canvas), root, c)
   const foliage = daylight.wrap(plants, motion.invalidate)
   const radio = receiver && installRadio(receiver,scene,c,canvas,signal,motion.invalidate)
-  const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight)
+  const rain = visitClimate() === 'rain-window' ? installRain(scene, mobile) : null
+  if (rain) {
+    const now = new Date()
+    rain.hour(now.getHours() + now.getMinutes() / 60)
+    cleanup.push(rain.dispose)
+  }
+  const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight, rain?.meshes)
   cleanup.push(backdrop.dispose)
   let petals, discovery
   let lastSceneChange = -Infinity
@@ -807,6 +815,7 @@ void main(){
       canvas.dataset.zoom = '×' + c.zoom.toFixed(1)
     }
     const enabled = animations.active
+    rain?.present(animations.elapsed, enabled)
     petals?.present(enabled)
     discovery?.present(enabled)
     radio?.refresh(!enabled)
@@ -907,5 +916,10 @@ void main(){
       controls.invalidate()
     }
   }
-  return Object.assign(controls, { radioActive: setRadioActive, markAbout: () => { discovery.visit('About'); motion.invalidate() }, setHour(hour) { radio?.hour(hour); foliage.setHour(hour) } })
+  return Object.assign(controls, {
+    radioActive: setRadioActive,
+    rainModal(open) { rain?.modal(open, animations.elapsed) },
+    markAbout: () => { discovery.visit('About'); motion.invalidate() },
+    setHour(hour) { radio?.hour(hour); rain?.hour(hour); foliage.setHour(hour) },
+  })
 }

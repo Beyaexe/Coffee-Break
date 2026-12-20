@@ -41,7 +41,7 @@ function Progress({duration,label}:{duration:number,label:string}) {
   </div>
 }
 
-export default function NativeRadio({ready,hidden,locale,focused,onReturn}:{focused:boolean,onReturn:()=>void,ready:boolean,hidden:boolean,locale:Locale}) {
+export default function NativeRadio({ready,hidden,locale,focused,onReturn,onOpenChange}:{focused:boolean,onReturn:()=>void,onOpenChange:(open:boolean)=>void,ready:boolean,hidden:boolean,locale:Locale}) {
   const [bar,show]=useState(false)
   const open=bar||focused
   const close=()=>{show(false);setList(false);if(focused)onReturn()}
@@ -58,6 +58,7 @@ export default function NativeRadio({ready,hidden,locale,focused,onReturn}:{focu
   const t=labels[locale]
   const track=tracks[queue[cursor]]
   const visible=ready&&!hidden
+  useEffect(()=>{onOpenChange(open&&visible)},[open,visible,onOpenChange])
   useEffect(()=>{
     const audio=musicRef.current!
     audio.volume=.75

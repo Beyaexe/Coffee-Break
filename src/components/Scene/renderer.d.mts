@@ -5,6 +5,7 @@ export interface Cafe {
   markAbout(): void
   overview(): void
   radioActive(value: boolean): void
+  rainModal(open: boolean): void
   economy(value: boolean): void
 }
 export function mountCafe(

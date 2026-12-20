@@ -3,11 +3,12 @@ import * as T from 'three'
 
 // Cache both light conditions after tone mapping. Only rebuild after a camera or
 // scene change. WebGL2 depth texture avoids CPU readback and per-petal raycasts.
-export function createBackdrop(renderer, scene, camera, foliage, daylight) {
+export function createBackdrop(renderer, scene, camera, foliage, daylight, weather = []) {
   // Layer 1 draws the moving meshes with the same lights as the full scene.
   const moving = 1
   scene.traverse(o => { if (o.isLight) o.layers.enable(moving) })
   for (const mesh of foliage) mesh.layers.enable(moving)
+  for (const mesh of weather) mesh.layers.enable(moving)
   const halos = scene.children.filter(o => o.isSprite)
   const projected = new T.Box3(), center = new T.Vector3(), view = new T.Matrix4()
   const areas = foliage.map(mesh => new T.Box3().setFromObject(mesh).expandByScalar(.03))
@@ -112,6 +113,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight) {
       object.visible = false
     }
     if (notes) hide(notes)
+    for (const mesh of weather) hide(mesh)
     hide(dust)
     hide(mesh)
     for (const part of foliage) if (part.layers.isEnabled(moving)) hide(part)
