@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
 import { bindMedia } from './sound'
-import { musicRef, weatherRef, clockRef, effectRefs } from './channels'
+import { audioBase, musicRef, weatherRef, clockRef, effectRefs } from './channels'
 import { mountAmbience } from './ambience'
 
 export default function AudioManager({ready}: {ready: boolean}) {
   useEffect(bindMedia, [])
   useEffect(() => {
-    if (ready) return mountAmbience(musicRef.current!, weatherRef.current!, clockRef.current!, effectRefs.map(ref => ref.current!))
+    if (ready && audioBase) return mountAmbience(musicRef.current!, weatherRef.current!, clockRef.current!, effectRefs.map(ref => ref.current!))
   }, [ready])
   return (
     <>

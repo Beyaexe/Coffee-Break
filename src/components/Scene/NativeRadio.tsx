@@ -8,9 +8,9 @@ import Mute from './Mute'
 import './radio.css'
 
 const labels = {
-  'pt-BR': ['Tocar','Pausar','Próxima faixa','Fechar','Falha no áudio. Tente novamente.','Faixa anterior','Aleatório','Fila','Posição da música','Abrir rádio','Voltar ao player','Abrir playlist','Carregando…'],
-  en: ['Play','Pause','Next track','Close','Audio failed. Try again.','Previous track','Shuffle','Queue','Seek','Open radio','Back to player','Open playlist','Loading…'],
-  ja: ['再生','一時停止','次の曲','閉じる','再生できません。もう一度お試しください。','前の曲','シャッフル','再生キュー','再生位置','ラジオを開く','プレーヤーに戻る','プレイリストを開く','読み込み中…'],
+  'pt-BR': ['Tocar','Pausar','Próxima faixa','Fechar','Falha no áudio. Tente novamente.','Faixa anterior','Aleatório','Fila','Posição da música','Abrir rádio','Voltar ao player','Abrir playlist','Carregando…','Rádio indisponível: endereço de mídia não configurado.'],
+  en: ['Play','Pause','Next track','Close','Audio failed. Try again.','Previous track','Shuffle','Queue','Seek','Open radio','Back to player','Open playlist','Loading…','Radio unavailable: media address is not configured.'],
+  ja: ['再生','一時停止','次の曲','閉じる','再生できません。もう一度お試しください。','前の曲','シャッフル','再生キュー','再生位置','ラジオを開く','プレーヤーに戻る','プレイリストを開く','読み込み中…','ラジオを利用できません。メディアのURLが設定されていません。'],
 }
 const paths = {
   play:'M7 4l13 8-13 8Z', pause:'M6 5h4v14H6zM14 5h4v14h-4z',
@@ -60,6 +60,7 @@ export default function NativeRadio({ready,hidden,locale,focused,onReturn,onOpen
   const visible=ready&&!hidden
   useEffect(()=>{onOpenChange(open&&visible)},[open,visible,onOpenChange])
   useEffect(()=>{
+    if (!base) return
     const audio=musicRef.current!
     audio.volume=.75
     let pos=0, attempt=0
@@ -155,9 +156,9 @@ export default function NativeRadio({ready,hidden,locale,focused,onReturn,onOpen
     if(list&&open)dialog.current?.querySelector('[aria-current="true"]')?.scrollIntoView({block:'center'})
   },[list,open,cursor])
   if(!visible)return null
-  const status=failed?t[4]:loading?t[12]:track.title
+  const status=!base?t[13]:failed?t[4]:loading?t[12]:track.title
   return <>
-    <button className="radio-launch" aria-label={t[9]+' · '+status+' · '+track.artist} aria-haspopup="dialog"
+    <button className="radio-launch" aria-label={t[9]+' · '+status+(base?' · '+track.artist:'')} aria-haspopup="dialog"
       onClick={()=>{setList(false);show(true)}}>
       {icon(playing?'wave':'play')}<span><b>Classic Radio</b><small>{status}</small></span>
     </button>
@@ -169,7 +170,7 @@ export default function NativeRadio({ready,hidden,locale,focused,onReturn,onOpen
         <h2 id="station-title">Coffee Break Radio</h2>
         <button aria-label={t[3]} onClick={close}>{icon('close')}</button>
       </div>
-      <div className="station-body">
+      {!base?<div className="station-body"><p role="status">{status}</p></div>:<div className="station-body">
         <div className="station-name">{list?t[7]:'Classic Radio'} · {cursor+1} / {queue.length}</div>
         {list?<div className="station-list">
           {queue.map((id,i)=><button key={id} aria-current={i===cursor} onClick={()=>{
@@ -190,10 +191,10 @@ export default function NativeRadio({ready,hidden,locale,focused,onReturn,onOpen
           <button aria-label={t[2]} disabled={cursor===queue.length-1} onClick={()=>actions.current.go(cursor+1)}>{icon('next')}</button>
           <button className="list-switch" aria-label={t[list?10:7]} aria-expanded={list} onClick={()=>setList(!list)}>{icon('list')}</button>
         </div>
-      </div>
+      </div>}
       <div className="station-foot">
         <Mute locale={locale}/>
-        <span><i data-live={playing}/> ON AIR · 87.5 FM</span>
+        {base&&<span><i data-live={playing}/> ON AIR · 87.5 FM</span>}
         <a aria-label={t[11]} title={t[11]} href="https://music.youtube.com/playlist?list=PLYcMfEx1O5bCqQrbSKg396YgjFjIVRl0D" target="_blank" rel="noreferrer">{icon('link')}</a>
       </div>
     </dialog>}

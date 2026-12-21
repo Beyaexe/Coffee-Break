@@ -90,6 +90,17 @@ bun run preview
 
 Para testar pelo celular, conecte o computador e o aparelho à mesma rede privada. Depois do build, rode `bun run preview --host 0.0.0.0` e abra no celular o endereço de rede indicado pelo Vite. Use apenas uma rede de confiança e encerre o servidor com Ctrl+C ao terminar. O endereço localhost no celular aponta para o próprio aparelho.
 
+## Configuração dos serviços
+
+Copie o arquivo `.env.example` para `.env.local` e preencha os valores da sua instalação. O arquivo local é ignorado pelo Git.
+
+- `VITE_RADIO_BASE` — URL HTTPS pública do seu bucket de mídia (ou servidor HTTP local durante desenvolvimento). Mantenha o catálogo em `src/components/Scene/playlist.json` com caminhos relativos e disponibilize os respectivos arquivos em `tracks/`, `covers/`, `sounds/ambience/` e `sounds/effects/`. A cena e o currículo funcionam mesmo sem mídia configurada.
+- `VITE_GUESTBOOK_API_URL` e `VITE_TURNSTILE_SITE_KEY` — reservadas para a futura integração do Guestbook.
+
+Ao publicar na Vercel, configure os valores equivalentes nas variáveis de ambiente do projeto e execute um novo build. Todas as variáveis `VITE_` são públicas no código entregue ao navegador. Nunca coloque tokens de acesso, chaves R2 privadas ou o segredo Turnstile nesses campos. As credenciais privadas do futuro Worker devem ficar nos secrets do backend.
+
+Para uso público em produção, prefira um domínio de mídia próprio no Cloudflare, com cache e proteção contra abuso; mantenha apenas objetos destinados à leitura pública no bucket. O endereço público de mídia é acessível ao navegador e não deve servir como credencial.
+
 ## Como foi feito
 
 O projeto usa React, TypeScript, Three.js e Vite. O React cuida do currículo e dos diálogos. O Three.js controla a câmera ortográfica, os materiais, a iluminação e a seleção dos objetos. Com a câmera parada, a cena reutiliza imagens do fundo para animar a luz, as folhas e as pétalas.

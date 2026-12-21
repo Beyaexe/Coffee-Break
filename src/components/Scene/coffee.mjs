@@ -43,6 +43,7 @@ export function prepare(root) {
       o.parent === root ||
       targets.includes(o.parent) ||
       [
+        'Guestbook',
         'DailySpecials',
         'Jacket',
         'LuckyCat',
