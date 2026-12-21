@@ -27,7 +27,7 @@ class Prepared {
 beforeEach(() => {
   db = new Database(':memory:')
   db.exec('PRAGMA foreign_keys=ON')
-  for (const name of ['0001_messages.sql', '0002_guestbook_security.sql']) db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'))
+  for (const name of ['0001_messages.sql', '0002_guestbook_security.sql', '0003_guestbook_name_color.sql']) db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'))
   env = {
     DB: { prepare: (sql: string) => new Prepared(sql), batch: async (statements: Prepared[]) => db.transaction(() => statements.map(statement => statement.execute()))() } as unknown as D1Database,
     READ_LIMIT: { limit: async () => ({ success: true }) }, WRITE_LIMIT: { limit: async () => ({ success: true }) },
@@ -130,4 +130,26 @@ test('cursor pagination works with identical publication timestamps', async () =
   expect(new Set([...first.messages, ...second.messages].map(row => row.id)).size).toBe(24)
   expect(second.nextCursor).toBeNull()
   expect((await request('/messages?cursor=bad')).status).toBe(400)
+})
+
+test('name colors are optional, validated, persisted and included in idempotency', async () => {
+  const root = { ...submission(), nameColor: 5 }
+  expect((await request('/messages', 'POST', root)).status).toBe(202)
+  expect((await request('/messages', 'POST', root)).status).toBe(202)
+  expect((await request('/messages', 'POST', { ...root, nameColor: 7 })).status).toBe(409)
+  for (const nameColor of [-1, 8, 1.5, '5', null]) {
+    expect((await request('/messages', 'POST', { ...submission(), nameColor })).status).toBe(400)
+  }
+  const rootId = idFor(root.submissionId)
+  expect((await review(rootId, 'approved', 'pending')).status).toBe(200)
+  expect((await (await request('/messages')).json()).messages[0].name_color).toBe(5)
+  const reply = { ...submission('Reply', rootId), nameColor: 7 }
+  expect((await request('/messages', 'POST', reply)).status).toBe(202)
+  await review(idFor(reply.submissionId), 'approved', 'pending')
+  const old = submission('Default', rootId)
+  await request('/messages', 'POST', old)
+  await review(idFor(old.submissionId), 'approved', 'pending')
+  const page = await (await request('/messages/' + rootId + '/replies')).json()
+  expect(page.root.name_color).toBe(5)
+  expect(page.messages.map((row: { name_color: number }) => row.name_color).sort()).toEqual([0, 7])
 })

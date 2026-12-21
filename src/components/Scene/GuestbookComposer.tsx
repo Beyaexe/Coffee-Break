@@ -3,6 +3,7 @@ import type { Locale } from './profile'
 import { guestbookCopy } from './guestbookCopy'
 import { GuestbookError, submitMessage, turnstileSiteKey, type Message } from './guestbookApi'
 import { loadTurnstile, type Turnstile } from './turnstile'
+import { guestbookPalette } from './guestbookPalette'
 
 const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : undefined
 const encoder = new TextEncoder()
@@ -27,12 +28,15 @@ export default function GuestbookComposer({locale, parent, close, received}: {
 }) {
   const t = guestbookCopy[locale]
   const [name, setName] = useState('')
+  const [nameColor, setNameColor] = useState(0)
   const [body, setBody] = useState('')
   const [token, setToken] = useState('')
   const [verificationFailed, failVerification] = useState(false)
+  const [verificationDiagnostic, setVerificationDiagnostic] = useState('')
   const [verificationAttempt, retryVerification] = useState(0)
   const [sending, setSending] = useState(false)
   const [failure, setFailure] = useState<Failure>()
+  const [sendDiagnostic, setSendDiagnostic] = useState('')
   const host = useRef<HTMLDivElement>(null)
   const widget = useRef<{api: Turnstile; id: string} | null>(null)
   const pending = useRef<AbortController | null>(null)
@@ -42,7 +46,10 @@ export default function GuestbookComposer({locale, parent, close, received}: {
     let active = true
     let generation = 0
     let size: 'normal' | 'compact' | undefined
+    let density = 0
+    let densityQuery: MediaQueryList | undefined
     let observer: ResizeObserver | undefined
+    let stopResize: (() => void) | undefined
     let resizeTimer: number | undefined
     let verificationTimer: number | undefined
     const element = host.current
@@ -60,24 +67,32 @@ export default function GuestbookComposer({locale, parent, close, received}: {
       function renderWidget() {
         if (!active || pending.current || !element!.clientWidth) return
         const nextSize = element!.clientWidth >= 302 ? 'normal' : 'compact'
-        if (size === nextSize && widget.current) return
+        const nextDensity = window.devicePixelRatio
+        if (size === nextSize && density === nextDensity && widget.current) return
         removeWidget()
         size = nextSize
+        density = nextDensity
         setToken('')
         failVerification(false)
+        setVerificationDiagnostic('')
         const current = generation
         const currentWidget = () => active && current === generation
-        const failed = () => {
+        let started = performance.now()
+        const failed = (code: string) => {
           if (!currentWidget()) return
           window.clearTimeout(verificationTimer)
           setToken('')
           failVerification(true)
+          const elapsed = Math.round((performance.now() - started) / 1000)
+          setVerificationDiagnostic(`${code} · ${nextSize} · DPR ${nextDensity} · ${elapsed}s`)
         }
         const watchVerification = () => {
           window.clearTimeout(verificationTimer)
-          verificationTimer = window.setTimeout(failed, 30000)
+          started = performance.now()
+          verificationTimer = window.setTimeout(() => failed('CLIENT-WATCHDOG'), 30000)
         }
         try {
+          watchVerification()
           const id = api.render(element!, {
             sitekey: turnstileSiteKey, action: 'guestbook_submit', theme: 'dark', size: nextSize,
             appearance: 'interaction-only', 'response-field': false,
@@ -86,31 +101,56 @@ export default function GuestbookComposer({locale, parent, close, received}: {
               window.clearTimeout(verificationTimer)
               setToken(value)
               failVerification(false)
+              setVerificationDiagnostic('')
             },
-            'error-callback': failed,
-            'expired-callback': () => { if (currentWidget()) { setToken(''); watchVerification() } },
-            'timeout-callback': failed,
+            'error-callback': code => {
+              const raw = String(code)
+              failed(/^\d{5,8}$/.test(raw) ? `CF-${raw}` : 'CF-UNKNOWN')
+            },
+            'expired-callback': () => {
+              if (currentWidget()) {
+                setToken(''); failVerification(false); setVerificationDiagnostic(''); watchVerification()
+              }
+            },
+            'timeout-callback': () => failed('CF-TIMEOUT'),
           })
           widget.current = {api, id}
-          watchVerification()
-        } catch { failed() }
+        } catch { failed('CLIENT-RENDER') }
       }
-      renderWidget()
-      observer = new ResizeObserver(() => {
+      function scheduleRender() {
         window.clearTimeout(resizeTimer)
         resizeTimer = window.setTimeout(renderWidget, 180)
-      })
+      }
+      function watchDensity() {
+        densityQuery?.removeEventListener('change', onDensityChange)
+        densityQuery = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+        densityQuery.addEventListener('change', onDensityChange)
+      }
+      function onDensityChange() {
+        if (!active) return
+        watchDensity()
+        scheduleRender()
+      }
+      renderWidget()
+      observer = new ResizeObserver(scheduleRender)
       observer.observe(element)
-    }).catch(() => { if (active) failVerification(true) })
+      watchDensity()
+      window.addEventListener('resize', scheduleRender)
+      stopResize = () => {
+        window.removeEventListener('resize', scheduleRender)
+        densityQuery?.removeEventListener('change', onDensityChange)
+      }
+    }).catch(() => { if (active) { failVerification(true); setVerificationDiagnostic('CLIENT-SCRIPT-LOAD') } })
     return () => {
       active = false
       observer?.disconnect()
+      stopResize?.()
       window.clearTimeout(resizeTimer)
       removeWidget()
     }
   }, [verificationAttempt])
 
-  useEffect(() => () => pending.current?.abort(), [])
+  useEffect(() => () => pending.current?.abort('guestbook_closed'), [])
 
   const cleanName = name.trim().normalize('NFC')
   const cleanBody = body.trim().normalize('NFC')
@@ -121,25 +161,28 @@ export default function GuestbookComposer({locale, parent, close, received}: {
   function restartVerification() {
     setToken('')
     failVerification(false)
+    setVerificationDiagnostic('')
     retryVerification(value => value + 1)
   }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending.current || !nameValid || !bodyValid || !token) return
-    const payload = JSON.stringify([cleanName, cleanBody, parent?.id ?? null])
+    const payload = JSON.stringify([cleanName, cleanBody, parent?.id ?? null, nameColor])
     if (attempt.current?.payload !== payload) attempt.current = {payload, id: crypto.randomUUID()}
     const controller = new AbortController()
     pending.current = controller
     setSending(true)
     setFailure(undefined)
+    setSendDiagnostic('')
     const timeout = window.setTimeout(() => controller.abort('timeout'), 15000)
     try {
-      await submitMessage({name: cleanName, body: cleanBody, parentId: parent?.id, submissionId: attempt.current.id, token}, controller.signal)
+      await submitMessage({name: cleanName, ...(nameColor ? {nameColor} : {}), body: cleanBody, parentId: parent?.id, submissionId: attempt.current.id, token}, controller.signal)
       if (!controller.signal.aborted) received()
     } catch (error) {
       if (controller.signal.aborted && controller.signal.reason !== 'timeout') return
       const code = error instanceof GuestbookError ? error.code : ''
+      setSendDiagnostic(error instanceof GuestbookError ? `API-${error.status} · ${/^[a-z_]{1,50}$/.test(code) ? code : 'unknown'}` : controller.signal.aborted ? 'CLIENT-SEND-TIMEOUT' : 'CLIENT-NETWORK')
       setFailure(code === 'rate_limited' || code === 'daily_limit' ? 'rateLimited'
         : code === 'parent_unavailable' ? 'parentUnavailable'
         : code === 'invalid_text' || code === 'text_too_long' ? 'invalidText'
@@ -156,18 +199,31 @@ export default function GuestbookComposer({locale, parent, close, received}: {
     <h2>{parent ? `${t.replyingTo} ${parent.name}` : t.write}</h2>
     <p className="guestbook-hint">{t.moderation}</p>
     <label>{t.name}
-      <input autoComplete="nickname" placeholder={t.namePlaceholder} value={name} maxLength={1024} required disabled={sending}
+      <input style={{color: guestbookPalette[nameColor]}} autoComplete="nickname" placeholder={t.namePlaceholder} value={name} maxLength={1024} required disabled={sending}
         aria-invalid={name.length > 0 && !nameValid} onChange={event => setName(event.target.value)} />
     </label>
+    <fieldset className="guestbook-colors" disabled={sending}>
+      <legend className="guestbook-color-label">{t.nameColor}</legend>
+      <div className="guestbook-swatches">
+        {guestbookPalette.map((color, index) => <label key={color} className="guestbook-swatch" title={t.colorNames[index]}>
+          <input type="radio" name="guestbook-name-color" value={index} checked={nameColor === index} onChange={() => setNameColor(index)} aria-label={t.colorNames[index]} />
+          <span style={{backgroundColor: color}} aria-hidden="true" />
+        </label>)}
+      </div>
+    </fieldset>
     <label>{t.message}
       <textarea rows={4} maxLength={16384} value={body} required disabled={sending}
         aria-invalid={body.length > 0 && !bodyValid} aria-describedby="guestbook-count" onChange={event => setBody(event.target.value)} />
     </label>
     <small id="guestbook-count" className={bodyCount > 450 && segmenter ? 'guestbook-limit' : 'guestbook-count'}>{bodyCount > 450 ? '450+' : bodyCount} / 450</small>
     <div className="guestbook-verification" ref={host} aria-label={t.verificationLabel} />
-    {verificationFailed ? <div className="guestbook-verification-status"><span role="status">{t.verifyFailed}</span><button type="button" onClick={restartVerification}>{t.verifyRetry}</button></div>
+    {verificationFailed ? <div className="guestbook-verification-status"><span role="status">{t.verifyFailed}</span>
+      {verificationDiagnostic && <small className="guestbook-diagnostic">{t.diagnostic}: {verificationDiagnostic}</small>}
+      <button type="button" onClick={restartVerification}>{t.verifyRetry}</button></div>
       : !token && !sending && <p className="guestbook-hint" role="status">{t.verification}</p>}
-    {failure && <p role="alert" className="guestbook-error">{t[failure]}</p>}
+    {failure && <div role="alert" className="guestbook-error"><p>{t[failure]}</p>
+      {sendDiagnostic && <small className="guestbook-diagnostic">{t.diagnostic}: {sendDiagnostic}</small>}
+    </div>}
     <div className="guestbook-actions">
       <button type="button" disabled={sending} onClick={close}>{t.cancel}</button>
       <button type="submit" className="guestbook-primary" disabled={sending || !token || !nameValid || !bodyValid}>{sending ? t.sending : t.send}</button>

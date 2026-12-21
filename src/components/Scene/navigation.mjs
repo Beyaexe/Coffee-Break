@@ -166,6 +166,7 @@ export function navigation({
     panelChanged = false
     if (panel) {
       panel.style.removeProperty('translate')
+      panel.style.removeProperty('margin-bottom')
       panelHeight = panel.offsetHeight
       panelObserver.observe(panel)
     }
@@ -184,7 +185,11 @@ export function navigation({
       const preferred = .029 * height + .37 * (.70 * height - rect.height)
       const clearance = freeH - size.y / unit - .10 * freeH
       lift = Math.max(0, Math.round(Math.min(preferred, .104 * height, clearance)))
-      panel.style.translate = `0 -${lift}px`
+      if (name === 'Guestbook') {
+        // Preserve the layout offset without transforming Turnstile's cross-origin iframe.
+        const bottom = parseFloat(getComputedStyle(panel).marginBottom) || 0
+        panel.style.marginBottom = `${bottom + lift}px`
+      } else panel.style.translate = `0 -${lift}px`
     }
     const focus = center.clone()
       .addScaledVector(right, (width-freeW) * .5 * unit)

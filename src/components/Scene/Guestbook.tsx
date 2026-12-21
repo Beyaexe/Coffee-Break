@@ -3,6 +3,7 @@ import type { Locale } from './profile'
 import { guestbookCopy } from './guestbookCopy'
 import { getMessages, guestbookApi, turnstileSiteKey, GuestbookError, type Message, type MessagePage } from './guestbookApi'
 import GuestbookComposer from './GuestbookComposer'
+import { guestbookNameColor } from './guestbookPalette'
 import './guestbook.css'
 
 type Labels = typeof guestbookCopy['pt-BR']
@@ -12,7 +13,7 @@ function Note({message, locale, t, parent, children}: {
 }) {
   return <article className="guestbook-note">
     <div className="guestbook-note-meta">
-      <strong>{message.name}{Boolean(message.is_owner) && <span className="guestbook-owner">{t.owner}</span>}</strong>
+      <strong style={{color: guestbookNameColor(message.name_color)}}>{message.name}{Boolean(message.is_owner) && <span className="guestbook-owner">{t.owner}</span>}</strong>
       <time dateTime={message.published_at}>{new Date(message.published_at).toLocaleDateString(locale)}</time>
     </div>
     {parent && <small className="guestbook-parent">{t.responding} {parent.name}</small>}
@@ -40,15 +41,32 @@ export default function Guestbook({locale}: {locale: Locale}) {
   useEffect(() => {
     if (!guestbookApi) return
     const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort('timeout'), 12000)
-    void getMessages(rootId, cursor, controller.signal).then(data => {
-      if (!controller.signal.aborted) setPage(data)
-    }).catch(error => {
-      if (!controller.signal.aborted || controller.signal.reason === 'timeout') {
-        setFailed(error instanceof GuestbookError && error.code === 'parent_unavailable' ? 'parent' : 'load')
+    let active = true
+    let settled = false
+    let timedOut = false
+    const timeout = window.setTimeout(() => {
+      timedOut = true
+      controller.abort('guestbook_timeout')
+    }, 12000)
+    async function load() {
+      try {
+        const data = await getMessages(rootId, cursor, controller.signal)
+        if (active && !controller.signal.aborted) setPage(data)
+      } catch (error) {
+        if (active && (!controller.signal.aborted || timedOut)) {
+          setFailed(error instanceof GuestbookError && error.code === 'parent_unavailable' ? 'parent' : 'load')
+        }
+      } finally {
+        settled = true
+        window.clearTimeout(timeout)
       }
-    }).finally(() => window.clearTimeout(timeout))
-    return () => { window.clearTimeout(timeout); controller.abort() }
+    }
+    void load()
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+      if (!settled) controller.abort('guestbook_closed')
+    }
   }, [rootId, cursor, revision])
 
   useEffect(() => {
@@ -102,5 +120,11 @@ export default function Guestbook({locale}: {locale: Locale}) {
         <button disabled={!page.nextCursor || composer !== undefined} onClick={() => move(true)}>{t.next} →</button>
       </div>}
     </div>
+    {canWrite && <p className="guestbook-privacy">
+      {t.privacyNotice.before}<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">{t.privacyNotice.privacy}</a>
+      {t.privacyNotice.between}<a href="https://www.cloudflare.com/website-terms/" target="_blank" rel="noopener noreferrer">{t.privacyNotice.terms}</a>
+      {t.privacyNotice.after}{' '}
+      <a href="https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/" target="_blank" rel="noopener noreferrer">{t.privacyNotice.addendum}</a>.
+    </p>}
   </div>
 }

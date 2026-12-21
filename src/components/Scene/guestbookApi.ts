@@ -1,6 +1,7 @@
 export type Message = {
   id: string
   name: string
+  name_color?: number
   body: string
   parent_id: string | null
   root_id: string | null
@@ -11,7 +12,7 @@ export type Message = {
 }
 
 export type MessagePage = { messages: Message[]; nextCursor: string | null; root?: Message }
-export type Submission = { name: string; body: string; parentId?: string; submissionId: string; token: string }
+export type Submission = { name: string; nameColor?: number; body: string; parentId?: string; submissionId: string; token: string }
 
 function apiBase() {
   try {

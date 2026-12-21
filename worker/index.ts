@@ -1,4 +1,5 @@
 import { adminPage } from './admin'
+import { isGuestbookColor } from '../src/components/Scene/guestbookPalette'
 
 interface Env {
   DB: D1Database
@@ -18,7 +19,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const statuses = ['pending', 'approved', 'rejected'] as const
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 const encoder = new TextEncoder()
-const publicFields = `m.id, m.name, m.body, m.parent_id, m.root_id, m.created_at, m.published_at,
+const publicFields = `m.id, m.name, m.name_color, m.body, m.parent_id, m.root_id, m.created_at, m.published_at,
   EXISTS (SELECT 1 FROM owner_messages o WHERE o.message_id = m.id) AS is_owner`
 
 type Status = typeof statuses[number]
@@ -154,10 +155,10 @@ async function verifyTurnstile(env: Env, token: string, origin: string, ip: stri
   if (!verification.success || verification.hostname !== new URL(origin).hostname || verification.action !== 'guestbook_submit') error(403, 'verification_failed')
 }
 
-async function existingSubmission(env: Env, submissionId: string, name: string, body: string, parent: string | null) {
-  const row = await env.DB.prepare('SELECT name, body, parent_id FROM messages WHERE submission_id = ?').bind(submissionId).first<{ name: string; body: string; parent_id: string | null }>()
+async function existingSubmission(env: Env, submissionId: string, name: string, body: string, parent: string | null, nameColor: number) {
+  const row = await env.DB.prepare('SELECT name, body, parent_id, name_color FROM messages WHERE submission_id = ?').bind(submissionId).first<{ name: string; body: string; parent_id: string | null; name_color: number }>()
   if (!row) return false
-  if (row.name !== name || row.body !== body || row.parent_id !== parent) error(409, 'submission_conflict')
+  if (row.name !== name || row.body !== body || row.parent_id !== parent || row.name_color !== nameColor) error(409, 'submission_conflict')
   return true
 }
 
@@ -165,25 +166,27 @@ const accepted = () => json({ status: 'received' }, 202)
 
 async function submit(request: Request, env: Env, origin: string) {
   if (env.GUESTBOOK_WRITES !== 'enabled') error(503, 'submissions_unavailable')
-  const data = await readJson(request, ['name', 'body', 'parentId', 'submissionId', 'token'])
+  const data = await readJson(request, ['name', 'body', 'parentId', 'submissionId', 'token', 'nameColor'])
   const name = text(data.name, 60, 1024)
   const body = text(data.body, 450, 16384)
+  const nameColor = data.nameColor === undefined ? 0 : data.nameColor
+  if (!isGuestbookColor(nameColor)) error(400, 'invalid_name_color')
   const parent = data.parentId ?? null
   if (parent !== null && !isId(parent)) error(400, 'invalid_parent')
   if (!isId(data.submissionId) || typeof data.token !== 'string' || !data.token || data.token.length > 2048) error(400, 'invalid_submission')
   const submissionId = data.submissionId
-  if (await existingSubmission(env, submissionId, name, body, parent)) return accepted()
+  if (await existingSubmission(env, submissionId, name, body, parent, nameColor)) return accepted()
   await verifyTurnstile(env, data.token, origin, request.headers.get('CF-Connecting-IP'))
   const tokenHash = await hash(data.token)
   const now = new Date().toISOString()
   const id = crypto.randomUUID()
   const statement = parent === null
-    ? env.DB.prepare(`INSERT INTO messages(id, name, body, submission_id, created_at) VALUES (?, ?, ?, ?, ?)`).bind(id, name, body, submissionId, now)
-    : env.DB.prepare(`INSERT INTO messages(id, name, body, parent_id, root_id, submission_id, created_at)
-        SELECT ?, ?, ?, p.id, coalesce(p.root_id, p.id), ?, ? FROM messages p
+    ? env.DB.prepare(`INSERT INTO messages(id, name, body, submission_id, created_at, name_color) VALUES (?, ?, ?, ?, ?, ?)`).bind(id, name, body, submissionId, now, nameColor)
+    : env.DB.prepare(`INSERT INTO messages(id, name, body, parent_id, root_id, submission_id, created_at, name_color)
+        SELECT ?, ?, ?, p.id, coalesce(p.root_id, p.id), ?, ?, ? FROM messages p
         WHERE p.id = ? AND p.status = 'approved' AND EXISTS (
           SELECT 1 FROM messages r WHERE r.id = coalesce(p.root_id, p.id) AND r.status = 'approved' AND r.parent_id IS NULL)
-      `).bind(id, name, body, submissionId, now, parent)
+      `).bind(id, name, body, submissionId, now, nameColor, parent)
   try {
     const results = await env.DB.batch([
       env.DB.prepare('DELETE FROM verified_tokens WHERE expires_at <= ?').bind(Date.now()),
@@ -193,7 +196,7 @@ async function submit(request: Request, env: Env, origin: string) {
     if (!results[2]?.meta.changes) error(404, 'parent_unavailable')
   } catch (cause) {
     if (cause instanceof HttpError) throw cause
-    if (await existingSubmission(env, submissionId, name, body, parent)) return accepted()
+    if (await existingSubmission(env, submissionId, name, body, parent, nameColor)) return accepted()
     if (await env.DB.prepare('SELECT 1 FROM verified_tokens WHERE token_hash = ?').bind(tokenHash).first()) error(403, 'verification_failed')
     const quota = await env.DB.prepare('SELECT count FROM daily_submissions WHERE day = ?').bind(now.slice(0, 10)).first<number>('count')
     if (quota !== null && quota >= 1000) error(429, 'daily_limit')

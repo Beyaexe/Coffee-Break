@@ -12,6 +12,7 @@ export default function Panel({page,title,locale,change,close,children}:{
  useLayoutEffect(()=>{
    const el=dialog.current!
    el.style.removeProperty('translate')
+   el.style.removeProperty('margin-bottom')
    if(!page){
      if(el.open){
        el.close()

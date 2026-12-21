@@ -6,7 +6,7 @@ type Options = {
   'response-field': false
   appearance: 'interaction-only'
   callback: (token: string) => void
-  'error-callback': () => void
+  'error-callback': (code: string | number) => void
   'expired-callback': () => void
   'timeout-callback': () => void
 }
