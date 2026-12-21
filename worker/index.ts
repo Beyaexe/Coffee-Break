@@ -1,4 +1,5 @@
 import { admin } from './controllers/admin'
+import { notifications } from './controllers/notifications'
 import { publicMessages } from './controllers/messages'
 import { cors, error, HttpError, json } from './http'
 import { allowedOrigins } from './services/security'
@@ -8,11 +9,14 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     const isAdmin = url.pathname === '/admin' || url.pathname.startsWith('/admin/')
+    const isNotification = url.pathname === '/internal/notifications/pending'
     const origin = request.headers.get('Origin')
-    const permitted = !isAdmin && origin !== null && allowedOrigins(env).has(origin)
+    const permitted =
+      !isAdmin && !isNotification && origin !== null && allowedOrigins(env).has(origin)
 
     try {
       if (isAdmin) return await admin(request, env, ctx, url)
+      if (isNotification) return await notifications(request, env, url)
       if (origin && !permitted) error(403, 'origin_denied')
       if (request.method === 'OPTIONS') {
         if (!permitted || !/^\/messages(?:\/[^/]+\/replies)?$/.test(url.pathname))
@@ -49,7 +53,7 @@ export default {
         known ? cause.status : 503,
       )
 
-      return isAdmin ? response : cors(response, permitted ? origin : null)
+      return isAdmin || isNotification ? response : cors(response, permitted ? origin : null)
     }
   },
 } satisfies ExportedHandler<Env>

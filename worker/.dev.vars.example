@@ -5,3 +5,5 @@ GUESTBOOK_WRITES=disabled
 ADMIN_ACCESS_AUD=
 ADMIN_EMAIL=
 ADMIN_DISPLAY_NAME=
+# Optional, private hex token for the hourly moderation digest.
+GUESTBOOK_NOTIFICATION_TOKEN=

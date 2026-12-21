@@ -9,6 +9,7 @@ Backend independente do frontend Vite. Worker TypeScript, banco D1 e Cloudflare 
 - `services/messages.ts` contém regras de negócio, consultas parametrizadas e transações do D1. `services/security.ts` centraliza a autenticação Access e o Siteverify.
 - `http.ts` define validação HTTP e respostas. `types.ts` define o ambiente e dados de submissão. A paleta compartilhada fica em `../shared/guestbookPalette.ts`.
 - `admin.ts` renderiza o painel. `migrations/` define o banco e `test/` contém testes locais.
+- `controllers/notifications.ts` e `services/notifications.ts` fornecem a leitura privada do resumo de moderação para o Apps Script.
 
 O Bun é usado para dependências e testes. O runtime em produção é o Cloudflare Workers.
 
@@ -59,6 +60,6 @@ O painel permite examinar a fila e o contexto da mensagem respondida, aprovar, r
 
 O rate limit de leitura é 60 chamadas por minuto e de escrita 6 tentativas por minuto por IP visto pela Cloudflare, aproximadamente por local da borda. Não são persistidos IPs. O banco impõe limite global de 1.000 novas submissões pendentes por dia UTC por trigger transacional, inclusive respostas. O hash de token consumido dura 10 minutos e é expurgado em envios subsequentes. `GUESTBOOK_WRITES=disabled` pausa envios preservando o mural. Consultas paginadas utilizam índices e nenhuma página retorna a conversa completa. As respostas HTTP não são armazenadas em cache neste estágio para que a retirada de conteúdo seja imediata; uma política de cache de leitura pública poderá ser medida posteriormente.
 
-Notificações por e-mail ainda exigem configuração de domínio de envio e destinatário verificado no Cloudflare Email Service. O painel funciona sem serviço de e-mail. A interface pública React é integrada à cena 3D e carrega o mural sob demanda.
+As notificações opcionais de moderação utilizam Gmail e Google Apps Script. A migração 0004 registra uma sequência estável para cada nova pendência. A rota GET /internal/notifications/pending?after=0 exige o secret GUESTBOOK_NOTIFICATION_TOKEN e retorna apenas pendingCount e nextCursor. O acionador do Google faz uma consulta por hora. Veja [configuração do Apps Script](integrations/google-apps-script/README.md). O painel funciona independentemente da integração. A interface React carrega o mural sob demanda.
 
 A migração 0003 adiciona a cor opcional do nome. O POST aceita nameColor (inteiro de 0 a 7, padrão 0); as consultas públicas e de moderação retornam name_color. Execute as migrações antes de publicar o Worker e o frontend.

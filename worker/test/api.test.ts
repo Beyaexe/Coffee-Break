@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Database, type SQLQueryBindings } from 'bun:sqlite'
 import { readFileSync } from 'node:fs'
+import { timingSafeEqual } from 'node:crypto'
 import worker from '../index'
+
+// Workers exposes timingSafeEqual on SubtleCrypto; Bun exposes the native Node equivalent.
+if (typeof crypto.subtle.timingSafeEqual !== 'function') {
+  Object.defineProperty(crypto.subtle, 'timingSafeEqual', {
+    value: timingSafeEqual,
+    configurable: true,
+  })
+}
 
 const ORIGIN = 'https://portfolio.example.com'
 const SERVICE = 'https://worker.example.com'
@@ -53,6 +62,7 @@ beforeEach(() => {
     '0001_messages.sql',
     '0002_guestbook_security.sql',
     '0003_guestbook_name_color.sql',
+    '0004_guestbook_notification_events.sql',
   ])
     db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'))
 
@@ -441,4 +451,77 @@ test('Siteverify outages fail closed with a specific error and no writes', async
   expect(response.status).toBe(503)
   expect(await response.json()).toEqual({ error: 'verification_unavailable' })
   expect(db.query('SELECT count(*) AS n FROM messages').get()).toEqual({ n: 0 })
+})
+
+const notificationToken = 'a'.repeat(64)
+
+function notificationRequest(after: string, token?: string, method = 'GET', origin?: string) {
+  const headers = new Headers()
+  if (token) headers.set('Authorization', 'Bearer ' + token)
+  if (origin) headers.set('Origin', origin)
+
+  return worker.fetch(
+    new Request(SERVICE + '/internal/notifications/pending?after=' + after, { method, headers }),
+    env,
+    anonymous,
+  )
+}
+
+test('notification summary is disabled by default and requires its own secret', async () => {
+  expect((await notificationRequest('0', notificationToken)).status).toBe(404)
+  env.GUESTBOOK_NOTIFICATION_TOKEN = notificationToken
+
+  expect((await notificationRequest('0')).status).toBe(401)
+  expect((await notificationRequest('0', 'b'.repeat(64))).status).toBe(401)
+  expect((await notificationRequest('0', notificationToken, 'POST')).status).toBe(405)
+  expect((await notificationRequest('0', notificationToken, 'GET', ORIGIN)).status).toBe(403)
+  expect((await notificationRequest('0%20OR%201=1', notificationToken)).status).toBe(400)
+  expect((await notificationRequest('9007199254740992', notificationToken)).status).toBe(400)
+  expect((await notificationRequest('0&after=1', notificationToken)).status).toBe(400)
+  const response = await notificationRequest('0', notificationToken)
+  expect(response.status).toBe(200)
+  expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
+  expect(response.headers.get('Cache-Control')).toBe('no-store')
+  expect(await response.json()).toEqual({ pendingCount: 0, nextCursor: 0 })
+  expect((await request('/admin/messages', 'GET', undefined, anonymous, SERVICE)).status).toBe(403)
+})
+
+test('notification cursor includes new roots and replies once and excludes moderated items', async () => {
+  env.GUESTBOOK_NOTIFICATION_TOKEN = notificationToken
+  const root = submission('Root')
+  const pending = submission('Pending')
+  const rejected = submission('Rejected')
+  await Promise.all([
+    request('/messages', 'POST', root),
+    request('/messages', 'POST', pending),
+    request('/messages', 'POST', rejected),
+  ])
+  const rootId = idFor(root.submissionId)
+  await review(rootId, 'approved', 'pending')
+  await review(idFor(rejected.submissionId), 'rejected', 'pending')
+  const reply = submission('Reply', rootId)
+  await request('/messages', 'POST', reply)
+
+  const first = await (await notificationRequest('0', notificationToken)).json()
+  expect(first).toEqual({ pendingCount: 2, nextCursor: 4 })
+
+  const empty = await (
+    await notificationRequest(String(first.nextCursor), notificationToken)
+  ).json()
+  expect(empty).toEqual({ pendingCount: 0, nextCursor: 4 })
+
+  const fresh = submission('Fresh')
+  await request('/messages', 'POST', fresh)
+  await request('/messages', 'POST', fresh)
+  const second = await (await notificationRequest('4', notificationToken)).json()
+  expect(second).toEqual({ pendingCount: 1, nextCursor: 5 })
+
+  // A replayed token must roll back the event together with the message.
+  expect((await request('/messages', 'POST', { ...submission(), token: fresh.token })).status).toBe(
+    403,
+  )
+  expect(await (await notificationRequest('5', notificationToken)).json()).toEqual({
+    pendingCount: 0,
+    nextCursor: 5,
+  })
 })

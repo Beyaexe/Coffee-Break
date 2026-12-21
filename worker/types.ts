@@ -7,6 +7,7 @@ export interface Env {
   ADMIN_ACCESS_AUD?: string
   ADMIN_EMAIL?: string
   ADMIN_DISPLAY_NAME?: string
+  GUESTBOOK_NOTIFICATION_TOKEN?: string
   GUESTBOOK_WRITES?: string
 }
 
