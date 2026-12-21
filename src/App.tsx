@@ -5,6 +5,7 @@ import Experience from './components/Scene/Experience'
 
 export default function App() {
   const [sceneReady, setSceneReady] = useState(false)
+
   return (
     <main className="app">
       <AudioManager ready={sceneReady} />

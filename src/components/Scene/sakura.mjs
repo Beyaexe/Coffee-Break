@@ -34,40 +34,57 @@ export function withSakura(foliage, root, camera) {
   const meshes = []
   const materials = new Map()
   const area = new T.Box3()
-  root.getObjectByName('Sakura').traverseVisible(mesh => {
+
+  root.getObjectByName('Sakura').traverseVisible((mesh) => {
     if (!mesh.isMesh) return
+
     const sources = mesh.userData.sources ?? [mesh.name]
-    if (!sources.every(name => /^Sakura(?:06_(Flor|Pedicelos)|_(Branch|Entry|Twig))/.test(name))) return
+
+    if (!sources.every((name) => /^Sakura(?:06_(Flor|Pedicelos)|_(Branch|Entry|Twig))/.test(name)))
+      return
+
     const original = mesh.material
+
     if (!materials.has(original)) {
       const material = original.clone()
+
       material.customProgramCacheKey = () => original.customProgramCacheKey() + '/sakura'
-      material.onBeforeCompile = function(shader, renderer) {
+      material.onBeforeCompile = function (shader, renderer) {
         original.onBeforeCompile.call(this, shader, renderer)
         shader.uniforms.branchWind = { value: wind }
-        shader.vertexShader = 'uniform vec3 branchWind;\n' +
+        shader.vertexShader =
+          'uniform vec3 branchWind;\n' +
           shader.vertexShader.replace('#include <begin_vertex>', sway)
       }
       materials.set(original, material)
     }
+
     mesh.material = materials.get(original)
     meshes.push(mesh)
     area.expandByObject(mesh)
     const bounds = mesh.isInstancedMesh ? mesh : mesh.geometry
+
     bounds.computeBoundingSphere()
-    bounds.boundingSphere.radius += .035
+    bounds.boundingSphere.radius += 0.035
   })
-  area.expandByScalar(.035)
+  area.expandByScalar(0.035)
   area.min.y = 1.36
-  const view = new T.Matrix4(), frustum = new T.Frustum()
-  let visible = false, time = 0
+  const view = new T.Matrix4(),
+    frustum = new T.Frustum()
+  let visible = false,
+    time = 0
+
   return {
     meshes: [...foliage.meshes, ...meshes],
-    get active() { return visible || foliage.active },
+    get active() {
+      return visible || foliage.active
+    },
     visible() {
       const plants = foliage.visible()
+
       view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       visible = frustum.setFromProjectionMatrix(view).intersectsBox(area)
+
       return visible || plants
     },
     reset() {
@@ -78,14 +95,18 @@ export function withSakura(foliage, root, camera) {
     advance(dt) {
       foliage.advance(dt)
       time += dt
-      const gust = (.68 + .21*Math.sin(.55*time) + .11*Math.sin(.87*time)) *
+      const gust =
+        (0.68 + 0.21 * Math.sin(0.55 * time) + 0.11 * Math.sin(0.87 * time)) *
         T.MathUtils.smoothstep(time, 0, 1)
-      const wave = 1.18*time + .32*Math.sin(.72*time)
-      wind.set(
-        .009*(.78*Math.sin(wave+.56)+.22*Math.sin(time*2.11)),
-        .005*Math.sin(wave),
-        .008*(.82*Math.sin(wave-.48)+.18*Math.sin(1.94*time)),
-      ).multiplyScalar(gust)
+      const wave = 1.18 * time + 0.32 * Math.sin(0.72 * time)
+
+      wind
+        .set(
+          0.009 * (0.78 * Math.sin(wave + 0.56) + 0.22 * Math.sin(time * 2.11)),
+          0.005 * Math.sin(wave),
+          0.008 * (0.82 * Math.sin(wave - 0.48) + 0.18 * Math.sin(1.94 * time)),
+        )
+        .multiplyScalar(gust)
     },
   }
 }

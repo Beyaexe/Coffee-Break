@@ -1,6 +1,7 @@
 * {
   box-sizing: border-box;
 }
+
 html,
 body,
 #root,
@@ -9,6 +10,7 @@ body,
   height: 100%;
   margin: 0;
 }
+
 body {
   background: #151618;
   color: #f8e6ce;
@@ -17,10 +19,12 @@ body {
     15px system-ui,
     sans-serif;
 }
+
 .app {
   display: grid;
   place-items: center;
 }
+
 canvas {
   display: block;
   width: 100%;
@@ -28,9 +32,11 @@ canvas {
   touch-action: none;
   cursor: grab;
 }
+
 canvas:active {
   cursor: grabbing;
 }
+
 button {
   background: none;
   color: inherit;
@@ -39,10 +45,12 @@ button {
   cursor: pointer;
   font: inherit;
 }
+
 button:focus-visible {
   outline: 2px solid #efa976;
   outline-offset: 2px;
 }
+
 [hidden] {
   display: none !important;
 }

@@ -2,6 +2,16 @@
 
 Backend independente do frontend Vite. Worker TypeScript, banco D1 e Cloudflare Turnstile. O código não contém credenciais, IDs reais de banco ou endereços pessoais de implantação.
 
+## Organização
+
+- `index.ts` recebe a requisição pelo fetch nativo, aplica CORS e rate limiting e entrega a rota ao controller.
+- `controllers/messages.ts` valida os parâmetros e o corpo das rotas públicas. `controllers/admin.ts` exige identidade Access e valida autorização e parâmetros das rotas administrativas.
+- `services/messages.ts` contém regras de negócio, consultas parametrizadas e transações do D1. `services/security.ts` centraliza a autenticação Access e o Siteverify.
+- `http.ts` define validação HTTP e respostas. `types.ts` define o ambiente e dados de submissão. A paleta compartilhada fica em `../shared/guestbookPalette.ts`.
+- `admin.ts` renderiza o painel. `migrations/` define o banco e `test/` contém testes locais.
+
+O Bun é usado para dependências e testes. O runtime em produção é o Cloudflare Workers.
+
 ## Desenvolvimento local
 
 Dentro de `worker/`:
@@ -36,7 +46,7 @@ O painel permite examinar a fila e o contexto da mensagem respondida, aprovar, r
 | GET | `/` | Verificação de disponibilidade |
 | GET | `/messages?cursor=...` | Até 20 raízes aprovadas, `reply_count` limitado a 101 (101 significa 100+) |
 | GET | `/messages/:id/replies?cursor=...` | Raiz pública e até 20 respostas aprovadas; 404 se a raiz foi retirada |
-| POST | `/messages` | `{name, body, parentId?, submissionId, token}`; recebe HTTP 202 após salvar |
+| POST | `/messages` | `{name, body, nameColor?, parentId?, submissionId, token}`; recebe HTTP 202 após salvar |
 | GET | `/admin` | Painel protegido por Access |
 | GET | `/admin/messages?status=pending&cursor=...` | Fila protegida |
 | PATCH | `/admin/messages/:id` | `{status, expectedStatus}` |
@@ -49,6 +59,6 @@ O painel permite examinar a fila e o contexto da mensagem respondida, aprovar, r
 
 O rate limit de leitura é 60 chamadas por minuto e de escrita 6 tentativas por minuto por IP visto pela Cloudflare, aproximadamente por local da borda. Não são persistidos IPs. O banco impõe limite global de 1.000 novas submissões pendentes por dia UTC por trigger transacional, inclusive respostas. O hash de token consumido dura 10 minutos e é expurgado em envios subsequentes. `GUESTBOOK_WRITES=disabled` pausa envios preservando o mural. Consultas paginadas utilizam índices e nenhuma página retorna a conversa completa. As respostas HTTP não são armazenadas em cache neste estágio para que a retirada de conteúdo seja imediata; uma política de cache de leitura pública poderá ser medida posteriormente.
 
-Notificações por e-mail ainda exigem configuração de domínio de envio e destinatário verificado no Cloudflare Email Service. O painel funciona sem serviço de e-mail. A interface pública e a integração 3D serão conectadas em etapa posterior.
+Notificações por e-mail ainda exigem configuração de domínio de envio e destinatário verificado no Cloudflare Email Service. O painel funciona sem serviço de e-mail. A interface pública React é integrada à cena 3D e carrega o mural sob demanda.
 
 A migração 0003 adiciona a cor opcional do nome. O POST aceita nameColor (inteiro de 0 a 7, padrão 0); as consultas públicas e de moderação retornam name_color. Execute as migrações antes de publicar o Worker e o frontend.

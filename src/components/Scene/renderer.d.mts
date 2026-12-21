@@ -1,4 +1,5 @@
 export type Phase = 'starting' | 'downloading' | 'loading' | 'lighting'
+
 export interface Cafe {
   setHour(hour: number): void
   go(name: string | null): void
@@ -8,6 +9,7 @@ export interface Cafe {
   rainModal(open: boolean): void
   economy(value: boolean): void
 }
+
 export function mountCafe(
   canvas: HTMLCanvasElement,
   status: (message: Phase) => void,

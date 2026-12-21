@@ -8,6 +8,7 @@
   background: #151618;
   padding: 24px;
 }
+
 .loading strong,
 h1 {
   margin: 0;
@@ -16,10 +17,12 @@ h1 {
     serif;
   color: #ffdfb5;
 }
+
 .loading span {
   color: #cabcae;
   font-size: 14px;
 }
+
 .loading span::before {
   content: '';
   display: block;
@@ -28,6 +31,7 @@ h1 {
   margin: 0 auto 16px;
   background: #e5945a;
 }
+
 .dock {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -43,17 +47,20 @@ h1 {
   padding: 4px;
   white-space: nowrap;
 }
+
 .dock strong {
   font-weight: 500;
   font-size: 14px;
   padding-right: 4px;
 }
+
 .back,
 header button {
   border-radius: 50%;
   width: 44px;
   font-size: 22px;
 }
+
 .menu {
   display: flex;
   align-items: center;
@@ -65,9 +72,11 @@ header button {
   color: #382318;
   background: #f7d6ac;
 }
+
 .menu:hover {
   background: #ffe7c6;
 }
+
 dialog {
   background: transparent;
   color: inherit;
@@ -79,15 +88,18 @@ dialog {
   border-radius: 22px;
   box-shadow: 0 18px 60px #0006;
 }
+
 dialog::backdrop {
   background: linear-gradient(90deg, transparent 35%, #0c0b0a88);
 }
+
 .card {
   padding: 18px 23px 10px;
   border: 1px solid #f6d1a536;
   border-radius: 22px;
   background: #211e1bf7;
 }
+
 header,
 footer,
 nav button {
@@ -95,22 +107,27 @@ nav button {
   justify-content: space-between;
   align-items: center;
 }
+
 header {
   margin-bottom: 12px;
 }
+
 h1 {
   font-size: 27px;
 }
+
 header button,
 nav span {
   color: #dca575;
 }
+
 nav button {
   width: 100%;
   padding: 0 4px;
   border-top: 1px solid #ead5b818;
   text-align: left;
 }
+
 nav button:hover,
 header button:hover,
 .back:hover,
@@ -118,15 +135,18 @@ footer button:hover {
   color: #ffbd83;
   background: #ffce9810;
 }
+
 footer {
   border-top: 1px solid #ead5b83b;
   padding-top: 6px;
   font-size: 13px;
   color: #d9c0a8;
 }
+
 footer button {
   padding: 0 4px;
 }
+
 footer button[aria-pressed]::before {
   content: '';
   display: inline-block;
@@ -136,9 +156,11 @@ footer button[aria-pressed]::before {
   border: 1px solid #dfa972;
   border-radius: 50%;
 }
+
 footer button[aria-pressed='true']::before {
   background: #ffc279;
 }
+
 @media (max-width: 709px), (max-height: 529px), (orientation: portrait) {
   dialog {
     width: min(94vw, 460px);
@@ -169,6 +191,7 @@ footer button[aria-pressed='true']::before {
     padding: 0 16px;
   }
 }
+
 @media (min-aspect-ratio: 3/2) and (min-height: 600px) {
   .dock {
     bottom: 10px;
@@ -185,9 +208,7 @@ footer button[aria-pressed='true']::before {
   .card {
     display: flex;
     flex-direction: column;
-    max-height: calc(
-      100dvh - 16px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
-    );
+    max-height: calc(100dvh - 16px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
     padding: 4px 16px;
   }
   header,

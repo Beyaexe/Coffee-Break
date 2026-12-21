@@ -6,56 +6,99 @@ import * as T from 'three'
 export function createBackdrop(renderer, scene, camera, foliage, daylight, weather = []) {
   // Layer 1 draws the moving meshes with the same lights as the full scene.
   const moving = 1
-  scene.traverse(o => { if (o.isLight) o.layers.enable(moving) })
+
+  scene.traverse((o) => {
+    if (o.isLight) o.layers.enable(moving)
+  })
+
   for (const mesh of foliage) mesh.layers.enable(moving)
   for (const mesh of weather) mesh.layers.enable(moving)
-  const halos = scene.children.filter(o => o.isSprite)
-  const projected = new T.Box3(), center = new T.Vector3(), view = new T.Matrix4()
-  const areas = foliage.map(mesh => new T.Box3().setFromObject(mesh).expandByScalar(.03))
+
+  const halos = scene.children.filter((o) => o.isSprite)
+  const projected = new T.Box3(),
+    center = new T.Vector3(),
+    view = new T.Matrix4()
+  const areas = foliage.map((mesh) => new T.Box3().setFromObject(mesh).expandByScalar(0.03))
 
   // Composite only overlapping halos after the leaves so the lamp keeps its glow.
   function separateHalos(hide) {
     camera.updateMatrixWorld()
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+
     for (const halo of halos) {
       halo.layers.disable(moving)
       // From behind, glazing and the wall must composite over the glow.
       if (!halo.visible || camera.matrixWorld.elements[10] <= 0) continue
+
       halo.getWorldPosition(center).applyMatrix4(view)
-      const dx = halo.scale.x * camera.projectionMatrix.elements[0] / 2
-      const dy = halo.scale.y * camera.projectionMatrix.elements[5] / 2
-      if (areas.some((area, index) => {
-        if (!foliage[index].layers.isEnabled(moving)) return false
-        projected.copy(area).applyMatrix4(view)
-        return center.z <= projected.max.z &&
-          center.x + dx >= projected.min.x && center.x - dx <= projected.max.x &&
-          center.y + dy >= projected.min.y && center.y - dy <= projected.max.y
-      })) {
+      const dx = (halo.scale.x * camera.projectionMatrix.elements[0]) / 2
+      const dy = (halo.scale.y * camera.projectionMatrix.elements[5]) / 2
+
+      if (
+        areas.some((area, index) => {
+          if (!foliage[index].layers.isEnabled(moving)) return false
+
+          projected.copy(area).applyMatrix4(view)
+
+          return (
+            center.z <= projected.max.z &&
+            center.x + dx >= projected.min.x &&
+            center.x - dx <= projected.max.x &&
+            center.y + dy >= projected.min.y &&
+            center.y - dy <= projected.max.y
+          )
+        })
+      ) {
         halo.layers.enable(moving)
         hide(halo)
       }
     }
   }
+
   const depthMaterials = new Map()
+
   function depthMaterial(material) {
     // Static, opaque surfaces share a cheap depth shader per face orientation.
     // Preserve actual materials for depth rules that the simple shader cannot
     // reproduce. All foliage with vertex deformation is excluded from capture.
-    if (!material.depthWrite || !material.depthTest || material.depthFunc !== T.LessEqualDepth ||
-        material.alphaTest > 0 || material.alphaHash || material.polygonOffset ||
-        material.clippingPlanes?.length || material.transparent) return material
+    if (
+      !material.depthWrite ||
+      !material.depthTest ||
+      material.depthFunc !== T.LessEqualDepth ||
+      material.alphaTest > 0 ||
+      material.alphaHash ||
+      material.polygonOffset ||
+      material.clippingPlanes?.length ||
+      material.transparent
+    )
+      return material
+
     const side = material.side
+
     if (!depthMaterials.has(side)) {
       depthMaterials.set(side, new T.MeshBasicMaterial({ side, colorWrite: false }))
     }
+
     return depthMaterials.get(side)
   }
+
   const worldFromClip = new T.Matrix4()
-  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-    uniforms: { ...daylight.uniforms, worldFromClip:{value:worldFromClip}, sunlight: daylight.amount, lit: { value: null }, image: { value: null }, depth: { value: null } },
-    depthFunc: T.AlwaysDepth,
-    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: strips + `
+  const quad = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      uniforms: {
+        ...daylight.uniforms,
+        worldFromClip: { value: worldFromClip },
+        sunlight: daylight.amount,
+        lit: { value: null },
+        image: { value: null },
+        depth: { value: null },
+      },
+      depthFunc: T.AlwaysDepth,
+      vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader:
+        strips +
+        `
       uniform mat4 worldFromClip;
       uniform float fade;
       uniform sampler2D image, depth, lit;
@@ -78,9 +121,14 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
         gl_FragColor = sqrt(mix(a*a,b*b,s));
         gl_FragDepth = z;
       }`,
-  }))
+    }),
+  )
+
   quad.frustumCulled = false
-  let image, lit, target, valid = false
+  let image,
+    lit,
+    target,
+    valid = false
 
   function release() {
     valid = false
@@ -95,6 +143,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
 
   function capture(mesh, dust, notes) {
     const { width, height } = renderer.domElement
+
     if (!target || target.width !== width || target.height !== height) {
       release()
       lit = new T.FramebufferTexture(width, height)
@@ -106,24 +155,33 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
       quad.material.uniforms.image.value = image
       quad.material.uniforms.depth.value = target.depthTexture
     }
+
     const hidden = new Map()
     const materials = new Map()
+
     function hide(object) {
       if (!hidden.has(object)) hidden.set(object, object.visible)
+
       object.visible = false
     }
+
     if (notes) hide(notes)
     for (const mesh of weather) hide(mesh)
+
     hide(dust)
     hide(mesh)
+
     for (const part of foliage) if (part.layers.isEnabled(moving)) hide(part)
+
     separateHalos(hide)
     const previousTarget = renderer.getRenderTarget()
     const previousOverride = scene.overrideMaterial
     const current = daylight.amount.value
     const strength = daylight.uniforms.streak.value.w
+
     daylight.uniforms.streak.value.w = 0
-    worldFromClip.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
+    worldFromClip.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
+
     try {
       daylight.set(0)
       renderer.render(scene, camera)
@@ -134,13 +192,16 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
       // Preserve each surface's face culling and depth rules. A generic
       // DoubleSide override turns the invisible back of Vista — Sakura into
       // an occluder at the window. Keep the radio's animated key shader.
-      scene.traverseVisible(o => {
+      scene.traverseVisible((o) => {
         if (o.isSprite || (o.isMesh && !Array.isArray(o.material) && !o.material.depthWrite)) {
           hide(o)
         } else if (o.isMesh && o.name !== 'CoffeeBreak_Radio') {
           const original = o.material
+
           materials.set(o, original)
-          o.material = Array.isArray(original) ? original.map(depthMaterial) : depthMaterial(original)
+          o.material = Array.isArray(original)
+            ? original.map(depthMaterial)
+            : depthMaterial(original)
         }
       })
       scene.overrideMaterial = null
@@ -152,21 +213,27 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
       daylight.set(current)
       renderer.setRenderTarget(previousTarget)
       scene.overrideMaterial = previousOverride
+
       for (const [object, material] of materials) object.material = material
       for (const [object, visible] of hidden) object.visible = visible
     }
   }
 
   return {
-    invalidate() { valid = false },
+    invalidate() {
+      valid = false
+    },
     release,
     draw(mesh, dust, notes) {
       if (!valid) capture(mesh, dust, notes)
+
       renderer.render(quad, camera)
       const autoClear = renderer.autoClear
+
       renderer.autoClear = false
       const mask = camera.layers.mask
       const background = scene.background
+
       try {
         dust.layers.enable(moving)
         mesh.layers.enable(moving)
@@ -183,8 +250,8 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
       release()
       quad.geometry.dispose()
       quad.material.dispose()
+
       for (const material of depthMaterials.values()) material.dispose()
     },
   }
 }
-

@@ -21,91 +21,123 @@ import { installRain } from './rain.mjs'
 
 // Um renderizador por canvas. O cancelamento libera os recursos ao desmontar a cena.
 export async function mountCafe(canvas, status, select, signal, reduced = false, onRenderError) {
-  const mobile = Math.min(innerWidth, innerHeight) <= 600 ||
+  const mobile =
+    Math.min(innerWidth, innerHeight) <= 600 ||
     (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches)
   const model = reduced ? 'coffee-break-safe' : mobile ? 'coffee-break-mobile' : 'coffee-break'
+
   canvas.dataset.model = model
-  const context = canvas.getContext('webgl2', { antialias: !reduced, stencil: true }) ??
+  const context =
+    canvas.getContext('webgl2', { antialias: !reduced, stencil: true }) ??
     canvas.getContext('webgl2', { antialias: !reduced })
-  if (!context)
-    throw Error('Ative o WebGL 2 para visitar a cafeteria.')
+
+  if (!context) throw Error('Ative o WebGL 2 para visitar a cafeteria.')
+
   const stencil = !!context.getContextAttributes()?.stencil
   const r = new T.WebGLRenderer({ canvas, context, antialias: !reduced, stencil })
   const gl = r.getContext(),
     scene = new T.Scene()
   const cleanup = []
   const bitmaps = new Set()
+
   function closeBitmaps() {
     for (const image of bitmaps) image.close()
+
     bitmaps.clear()
   }
+
   const release = () => {
     cleanup.reverse().forEach((fn) => fn())
     const resources = new Set()
+
     scene.traverse((o) => {
       if (o.geometry) resources.add(o.geometry)
       if (o.shadow) resources.add(o.shadow)
       if (o.isInstancedMesh) resources.add(o)
       for (const mat of [o.material].flat().filter(Boolean)) {
         resources.add(mat)
+
         for (const x of Object.values(mat)) if (x?.isTexture) resources.add(x)
       }
     })
+
     for (const x of resources) x.dispose()
+
     closeBitmaps()
     r.dispose()
   }
+
   signal.addEventListener('abort', release, { once: true })
-  const failure = (code, message, cause) =>
-    Object.assign(new Error(message, { cause }), { code })
+  const failure = (code, message, cause) => Object.assign(new Error(message, { cause }), { code })
+
   function checkContext() {
     signal.throwIfAborted()
+
     if (gl.isContextLost()) throw failure('context-lost', 'WebGL context lost')
   }
+
   let shaderFailed = false
+
   r.debug.onShaderError = (context, program) => {
     shaderFailed = true
     console.error(context.getProgramInfoLog(program))
   }
 
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
   r.toneMapping = T.AgXToneMapping
   r.info.autoReset = false
   status('starting')
-  const { MeshoptDecoder } =
-    await import('three/addons/libs/meshopt_decoder.module.js')
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js')
 
   signal.throwIfAborted()
   status('downloading')
   const url = new URL(import.meta.env.BASE_URL + `models/${model}.glb`, document.baseURI)
-  const radioFile = fetch(new URL('radio.glb',url),{signal})
-    .then(res=>res.ok ? res.arrayBuffer() : null).catch(()=>null)
-  const menuPatchFile = new T.TextureLoader().loadAsync(new URL('daily-guestbook.webp', url).href).then(texture => {
-    if (signal.aborted) { texture.dispose(); return null }
-    cleanup.push(() => texture.dispose())
-    texture.colorSpace = T.SRGBColorSpace
-    texture.flipY = false
-    texture.anisotropy = 4
-    return texture
-  }).catch(() => null)
+  const radioFile = fetch(new URL('radio.glb', url), { signal })
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .catch(() => null)
+  const menuPatchFile = new T.TextureLoader()
+    .loadAsync(new URL('daily-guestbook.webp', url).href)
+    .then((texture) => {
+      if (signal.aborted) {
+        texture.dispose()
+
+        return null
+      }
+
+      cleanup.push(() => texture.dispose())
+      texture.colorSpace = T.SRGBColorSpace
+      texture.flipY = false
+      texture.anisotropy = 4
+
+      return texture
+    })
+    .catch(() => null)
   let bytes
+
   try {
     const response = await fetch(url, { signal })
+
     if (!response.ok) throw Error('HTTP ' + response.status)
+
     bytes = await response.arrayBuffer()
   } catch (cause) {
     throw failure('network', 'GLB download failed', cause)
   }
+
   checkContext()
   status('loading')
   const loader = new GLTFLoader(new T.LoadingManager()).setMeshoptDecoder(MeshoptDecoder)
   let missingResource = false
   // GLTFLoader can resolve with null maps after an image decoding error.
-  loader.manager.onError = () => { missingResource = true }
+  loader.manager.onError = () => {
+    missingResource = true
+  }
   const { scene: root } = await loader.parseAsync(bytes, new URL('.', url).href)
+
   bytes = null
   // GLTFLoader can share a decoded ImageBitmap between many materials.
-  root.traverse(o => {
+  root.traverse((o) => {
     if (!o.material) return
     for (const material of [o.material].flat()) {
       for (const map of Object.values(material)) {
@@ -113,24 +145,31 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
       }
     }
   })
+
   if (signal.aborted) closeBitmaps()
+
   checkContext()
   scene.add(root)
+
   if (missingResource || !root.children.length) throw Error('Incomplete GLB')
+
   scene.background = new T.Color(0x151618)
   const V = (a) => new T.Vector3(...a)
   const w = rig.width / 2,
     h = (w * 818) / 1320,
     c = new T.OrthographicCamera(-w, w, h, -h, 0.01, 80)
+
   c.position.copy(V(rig.cam.pos))
   c.up.copy(V(rig.cam.up))
   c.lookAt(c.position.clone().add(V(rig.cam.dir)))
   const target = c.position.clone().addScaledVector(V(rig.cam.dir), 15)
+
   c.up.set(0, 1, 0)
   c.lookAt(target)
   c.updateProjectionMatrix()
 
   const ctl = new OrbitControls(c, canvas)
+
   cleanup.push(() => ctl.dispose())
   ctl.target.copy(target)
   ctl.update()
@@ -138,12 +177,21 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   let closeDetail = false
   let eco = reduced
   let radioActive = !reduced && !mobile
+
   function fitStage() {
     const width = Math.max(1, canvas.clientWidth),
       height = Math.max(1, canvas.clientHeight)
     const compact = mobile || Math.min(width, height) <= 600
     const limit = eco ? 720 : compact ? 1080 : 1920
-    const pixels = eco ? 322000 : compact ? (radioActive ? 460000 : closeDetail ? 830000 : 610000) : 2073600
+    const pixels = eco
+      ? 322000
+      : compact
+        ? radioActive
+          ? 460000
+          : closeDetail
+            ? 830000
+            : 610000
+        : 2073600
     const scale = Math.min(
       devicePixelRatio,
       compact ? 2 : 3,
@@ -152,70 +200,85 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     )
     const rw = Math.max(1, Math.round(width * scale)),
       rh = Math.max(1, Math.round(height * scale))
+
     if (canvas.width !== rw || canvas.height !== rh) r.setSize(rw, rh, false)
     // Em telas largas, ampliar o campo lateral sem cortar o topo ou a base.
     const aspect = width / height
+
     c.top = Math.max(w / aspect, h * 1.08)
     c.right = c.top * aspect
     c.left = -c.right
     c.bottom = -c.top
     c.updateProjectionMatrix()
   }
+
   c.zoom = overviewZoom(canvas)
   fitStage()
   // Materiais, iluminação indireta, mapa de contato e vidros aprovados na Web 07.8 R2.
   const mats = new Set()
+
   root.traverse((o) => {
     if (o.material) mats.add(o.material)
   })
-  const physical = new Map(
-    [...mats].filter((m) => m.transmission).map((m) => [m, m.transmission]),
-  )
+  const physical = new Map([...mats].filter((m) => m.transmission).map((m) => [m, m.transmission]))
+
   for (const m of mats) {
     if (m.transmission) {
       {
         m.transmission = 0
         m.transparent = true
-        m.opacity = m.name.includes('Vitrine')
-          ? 0.09
-          : m.name.includes('Cristal')
-            ? 0.14
-            : 0.77
+        m.opacity = m.name.includes('Vitrine') ? 0.09 : m.name.includes('Cristal') ? 0.14 : 0.77
         m.depthWrite = false
         m.side = T.FrontSide
       }
     }
   }
+
   const menuPatch = await menuPatchFile
+
   checkContext()
   const slateMaterial = root.getObjectByName('DailySpecials_Slate')?.material
   const batch = prepare(root)
   const ink = reduced ? null : pantryInk()
-  if (ink) cleanup.push(()=>ink.dispose())
+
+  if (ink) cleanup.push(() => ink.dispose())
+
   const data = await radioFile
+
   checkContext()
-  const receiver = data && await new GLTFLoader().parseAsync(data,'').then(g=>g.scene.getObjectByName('CoffeeBreak_Radio')).catch(()=>null)
+  const receiver =
+    data &&
+    (await new GLTFLoader()
+      .parseAsync(data, '')
+      .then((g) => g.scene.getObjectByName('CoffeeBreak_Radio'))
+      .catch(() => null))
+
   checkContext()
+
   if (receiver) {
     root.add(receiver)
-    receiver.updateWorldMatrix(true,false)
+    receiver.updateWorldMatrix(true, false)
     mats.add(receiver.material)
   }
   for (const m of mats) {
     if (m.map) m.map.anisotropy = 4
     if (m.sheen) m.sheen *= 0.12
     if (m.emissiveMap || /CS708/.test(m.name)) m.emissiveIntensity *= 1.24
+
     const labeled = ink && m.name.includes('Emporio') && m.metalness === 0
     const patchSlate = menuPatch && m === slateMaterial
     // The metallic channel contributes zero. Keep the packed roughness map.
     if (labeled) m.metalnessMap = null
+
     m.onBeforeCompile = (shader) => {
-      if(labeled) applyInk(shader,ink)
+      if (labeled) applyInk(shader, ink)
       if (patchSlate) {
         shader.uniforms.guestbookMenuPatch = { value: menuPatch }
         shader.fragmentShader = 'uniform sampler2D guestbookMenuPatch;\n' + shader.fragmentShader
         // A small patch over the original atlas, preserving every other illustrated surface.
-        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `
 #ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D(map, vMapUv);
   vec2 patchUV = (vMapUv * 3072.0 - vec2(810.0, 680.0)) / vec2(600.0, 170.0);
@@ -225,8 +288,10 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   }
   diffuseColor *= sampledDiffuseColor;
 #endif
-`)
+`,
+        )
       }
+
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <tonemapping_fragment>',
         `
@@ -234,6 +299,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
  gl_FragColor.rgb=pow(max(gl_FragColor.rgb,vec3(0.)),vec3(1.08,1.12,1.135));
  `,
       )
+
       if (/Vitrine|Cristal/.test(m.name))
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <opaque_fragment>',
@@ -245,21 +311,31 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
         )
     }
     m.customProgramCacheKey = () =>
-      patchSlate ? 'guestbook-menu' : /Vitrine|Cristal/.test(m.name) ? 'edge' : labeled ? 'pantry' : 'regular'
+      patchSlate
+        ? 'guestbook-menu'
+        : /Vitrine|Cristal/.test(m.name)
+          ? 'edge'
+          : labeled
+            ? 'pantry'
+            : 'regular'
   }
+
   status('lighting')
   const gen = new T.PMREMGenerator(r),
     room = new RoomEnvironment(),
     env = gen.fromScene(room, 0.04)
+
   scene.environment = env.texture
   scene.environmentIntensity = 0.085
   room.dispose()
   gen.dispose()
   scene.add(new T.HemisphereLight(0xffe4f5, 0xff9673, 0.32))
   const buf = document.createElement('canvas')
+
   buf.width = buf.height = 128
   const ctx = buf.getContext('2d'),
     g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+
   for (const [x, a] of [
     [0, 0.39],
     [0.22, 0.22],
@@ -267,6 +343,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     [1, 0],
   ])
     g.addColorStop(x, 'rgba(255,255,255,' + a + ')')
+
   ctx.fillStyle = g
   ctx.fillRect(0, 0, 128, 128)
   const glow = new T.SpriteMaterial({
@@ -276,6 +353,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     depthWrite: false,
     toneMapped: false,
   })
+
   RectAreaLightUniformsLib.init()
   r.shadowMap.enabled = true
   r.shadowMap.autoUpdate = false
@@ -284,61 +362,53 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     if (o.isMesh) {
       o.receiveShadow = true
       o.castShadow =
-        !o.material.transparent &&
-        !o.material.transmission &&
-        !o.material.name.includes('Vista')
+        !o.material.transparent && !o.material.transmission && !o.material.name.includes('Vista')
     }
   })
+
   for (const l of rig.lights) {
     const col = new T.Color(...l.color),
       power = l.power / (4 * Math.PI)
     let light
+
     if (l.type === 'AREA')
-      light = new T.RectAreaLight(
-        col,
-        l.power / (Math.PI * l.size * l.sy),
-        l.size,
-        l.sy,
-      )
+      light = new T.RectAreaLight(col, l.power / (Math.PI * l.size * l.sy), l.size, l.sy)
     else if (l.type === 'SPOT' || l.name === 'Teste.010') {
-      light = new T.SpotLight(
-        col,
-        power,
-        0,
-        l.angle / 2 || 1.23,
-        l.angle ? 0.86 : 0.4,
-      )
-      light.target.position.copy(
-        l.angle ? V(l.pos).add(V(l.dir)) : new T.Vector3(0, 0, 0),
-      )
+      light = new T.SpotLight(col, power, 0, l.angle / 2 || 1.23, l.angle ? 0.86 : 0.4)
+      light.target.position.copy(l.angle ? V(l.pos).add(V(l.dir)) : new T.Vector3(0, 0, 0))
       scene.add(light.target)
       light.castShadow = true
       light.shadow.mapSize.setScalar(reduced ? 512 : 1024)
       light.shadow.normalBias = 0.009
       light.shadow.bias = -0.0003
     } else light = new T.PointLight(col, power)
+
     light.position.copy(V(l.pos))
+
     if (l.type === 'AREA') {
       light.up.copy(V(l.up))
       light.lookAt(V(l.pos).add(V(l.dir)))
     }
+
     {
       if (l.type === 'POINT') {
         light.distance = l.name === 'Teste.008' ? 4 : 2.25
+
         if (/00[12456]$/.test(l.name)) {
           const halo = new T.Sprite(glow)
+
           halo.position.copy(light.position)
           halo.scale.setScalar(0.96)
           scene.add(halo)
         }
       }
-      if (l.type === 'AREA')
-        light.intensity *= l.name.includes('Vitrine') ? 1.35 : 0.78
+      if (l.type === 'AREA') light.intensity *= l.name.includes('Vitrine') ? 1.35 : 0.78
       if (l.name === 'Teste.010') light.intensity *= 0.8
     }
     light.name = l.name
     scene.add(light)
   }
+
   const lights = scene.children.filter((x) => x.isLight),
     lamps = scene.children.filter((x) => x.isSprite)
   const initialLights = lights.map((x) => [
@@ -352,13 +422,12 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     albedo = { value: 0 }
   const receivers = new Set(
     [...mats].filter((m) =>
-      /Ladrilho|Junta do piso|Lã alta|Lã crua|Fio coco|Fibra curta/.test(
-        m.name,
-      ),
+      /Ladrilho|Junta do piso|Lã alta|Lã crua|Fio coco|Fibra curta/.test(m.name),
     ),
   )
 
   const contactCam = new T.OrthographicCamera(-4, 4, 4, -4, 0.002, 1.25)
+
   contactCam.position.set(0, -0.002, 0)
   contactCam.up.set(0, 0, 1)
   contactCam.lookAt(0, 0, 0)
@@ -381,8 +450,7 @@ p=modelMatrix*p;h=p.y;gl_Position=projectionMatrix*viewMatrix*p;}`,
     depthTest: false,
     depthWrite: false,
     uniforms: { src: { value: null }, axis: { value: new T.Vector2() } },
-    vertexShader:
-      'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `
 uniform sampler2D src;uniform vec2 axis;varying vec2 v;
 void main(){
@@ -395,11 +463,14 @@ void main(){
  gl_FragColor=vec4(accum/w,0.,1.);
 }`,
   })
+
   quad.add(new T.Mesh(new T.PlaneGeometry(2, 2), filter))
+
   function updateContact() {
     const hidden = [],
       bg = scene.background,
       shadow = r.shadowMap.needsUpdate
+
     r.shadowMap.needsUpdate = false
     scene.traverseVisible((o) => {
       if (
@@ -412,7 +483,9 @@ void main(){
       )
         hidden.push(o)
     })
+
     for (const o of hidden) o.visible = false
+
     scene.background = new T.Color(0)
     scene.overrideMaterial = proxy
     r.info.reset()
@@ -420,7 +493,9 @@ void main(){
     r.render(scene, contactCam)
     scene.overrideMaterial = null
     scene.background = bg
+
     for (const o of hidden) o.visible = true
+
     filter.uniforms.src.value = mask.texture
     filter.uniforms.axis.value.set(1 / 768, 0)
     r.setRenderTarget(temp)
@@ -434,6 +509,7 @@ void main(){
     temp.dispose()
     r.shadowMap.needsUpdate = shadow
   }
+
   updateContact()
 
   const shelfFill = { value: 0 },
@@ -453,6 +529,7 @@ void main(){
 
   for (const mat of mats) {
     const prev = mat.onBeforeCompile
+
     mat.onBeforeCompile = function (s, ...args) {
       prev.call(this, s, ...args)
       s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', lightChunk)
@@ -469,7 +546,8 @@ void main(){
         uBounce: bounce,
       })
       s.fragmentShader =
-        strips + 'uniform vec3 windowTint;uniform sampler2D uContact;uniform float uShelves,uRug,uGround,uOcc,uWide,uFall,uBounce;\n' +
+        strips +
+        'uniform vec3 windowTint;uniform sampler2D uContact;uniform float uShelves,uRug,uGround,uOcc,uWide,uFall,uBounce;\n' +
         s.fragmentShader.replace(
           '#include <aomap_fragment>',
           '#include <aomap_fragment>\n' + fillCode + windowFill,
@@ -486,6 +564,7 @@ void main(){
           )
     }
   }
+
   const tuned = {
     reach: true,
     soft: true,
@@ -535,16 +614,16 @@ void main(){
     local: 0.87,
     ceil: 0.6,
     factors: [
-      1.25, 1.1, 0.55, 0.4, 0.96, 0.7, 1.02, 0.67, 0.43, 0.92, 1.1, 1.25, 0.55,
-      0.56, 0.97, 0.86, 0.88, 0.55,
+      1.25, 1.1, 0.55, 0.4, 0.96, 0.7, 1.02, 0.67, 0.43, 0.92, 1.1, 1.25, 0.55, 0.56, 0.97, 0.86,
+      0.88, 0.55,
     ],
   }
 
-  const localShadow = lights.filter(
-    (l) => l.isPointLight && /00[123456]$/.test(l.name),
-  )
+  const localShadow = lights.filter((l) => l.isPointLight && /00[123456]$/.test(l.name))
+
   for (const l of localShadow) {
     if (!/00[356]$/.test(l.name)) continue
+
     l.castShadow = true
     l.shadow.mapSize.setScalar(256)
     l.shadow.camera.near = l.name === 'Teste.005' ? 0.325 : 0.22
@@ -554,19 +633,20 @@ void main(){
     l.shadow.normalBias = 0.009
     l.shadow.radius = 3.25
   }
+
   function balance(p) {
     for (const l of localShadow) {
       l.distance = l.castShadow ? 3.5 : (p.range ?? 2.45)
       l.shadow.intensity = p.local ?? 0.88
       l.shadow.radius = p.radius ?? 3.25
+
       if (l.name === 'Teste.005') l.intensity *= p.reading ?? 1
       if (l.name === 'Teste.006') l.intensity *= p.entry ?? 1
       if (l.name === 'Teste.004') l.intensity *= p.desk ?? 1
       if (l.name === 'Teste.003') l.intensity *= p.corner ?? 1
     }
     for (const l of lights)
-      if (l.isSpotLight && l.name === 'Teste.010')
-        l.shadow.intensity = p.ceil ?? 0.66
+      if (l.isSpotLight && l.name === 'Teste.010') l.shadow.intensity = p.ceil ?? 0.66
   }
 
   function apply(p) {
@@ -579,16 +659,20 @@ void main(){
     rgb.value.fromArray(p.grade || [1.08, 1.12, 1.135])
     albedo.value = +!!p.albedo
     scene.environmentIntensity = p.noenv ? 0 : (p.env ?? 0.085)
-    for (const [x, v] of originals)
-      if (v !== undefined) x.emissiveIntensity = p.noemit ? 0 : v
+
+    for (const [x, v] of originals) if (v !== undefined) x.emissiveIntensity = p.noemit ? 0 : v
     for (const x of lamps) x.visible = !p.nohalo
+
     lights.forEach((l, i) => {
       const [power, color, range, ground] = initialLights[i]
+
       l.intensity = power
       l.color.copy(color)
+
       if (range != null) l.distance = range
       if (l.isHemisphereLight) {
         l.groundColor.copy(ground)
+
         if (p.cool) {
           l.color.setRGB(0.46, 0.44, 1)
           l.groundColor.setRGB(0.32, 0.145, 0.085)
@@ -598,6 +682,7 @@ void main(){
       }
       if (l.isSpotLight) {
         const top = l.name === 'Teste.010'
+
         if (top && p.reach) {
           l.distance = 0
           l.shadow.camera.far = 10
@@ -605,6 +690,7 @@ void main(){
           l.intensity *= p.top ?? 1
         }
         if (!top) l.intensity *= p.front ?? 1
+
         l.shadow.intensity = p.noshadow || p.off === l.name ? 0 : 1
         l.shadow.normalBias = 0.004
         l.shadow.bias = -0.00014
@@ -617,8 +703,7 @@ void main(){
       if (l.name.includes('Crepúsculo')) l.intensity *= p.window ?? 1
       if (l.isPointLight) {
         if (p.range && /^Teste\.00[123456]$/.test(l.name)) l.distance = p.range
-        if (p.points && /^Teste\.00[123456]$/.test(l.name))
-          l.intensity *= p.points
+        if (p.points && /^Teste\.00[123456]$/.test(l.name)) l.intensity *= p.points
         if (l.name === 'Teste.009') l.intensity *= p.arm ?? 1
         if (l.name === 'Teste.008') l.intensity *= p.blue ?? 1
         if (l.name === 'Teste.007' && p.petals) l.distance = p.petals
@@ -627,17 +712,22 @@ void main(){
       if (l.name.includes('Vitrine')) l.intensity *= p.cake ?? 1
       if (p.neutral) {
         l.color.setRGB(1, 1, 1)
+
         if (l.groundColor) l.groundColor.setRGB(1, 1, 1)
       }
     })
     balance(p)
+
     if (p.factors) lights.forEach((l, i) => (l.intensity *= p.factors[i]))
+
     r.toneMappingExposure = p.exposure ?? 1
   }
+
   apply(candidate)
 
   const surfaces = new Set(mats),
     byName = (n) => root.getObjectByName(n)
+
   root.traverse((o) => {
     if (o.isMesh) surfaces.add(o.material)
   })
@@ -658,23 +748,24 @@ void main(){
     reflection = { value: 0 },
     leaf = { value: 0 },
     bean = { value: 0 }
+
   for (const m of surfaces) {
     const previous = m.onBeforeCompile,
       cache = m.customProgramCacheKey()
     const edge = /Vitrine|Cristal/.test(m.name)
+
     if (!edge) continue
+
     m.customProgramCacheKey = () => cache + 'Glass75'
     m.onBeforeCompile = function (s, ...rest) {
       previous.call(this, s, ...rest)
+
       if (edge) {
         Object.assign(s.uniforms, { uAngular: front, uGlass: reflection })
         s.fragmentShader =
           'uniform float uAngular,uGlass;\n' +
           s.fragmentShader
-            .replace(
-              'diffuseColor.a+=.39*edge;',
-              'diffuseColor.a+=uAngular*.39*edge;',
-            )
+            .replace('diffuseColor.a+=.39*edge;', 'diffuseColor.a+=uAngular*.39*edge;')
             .replace(
               'outgoingLight+=vec3(.42,.49,.59)*edge;',
               `
@@ -689,18 +780,15 @@ void main(){
       }
     }
   }
+
   const glazes = [],
     bulbs = []
+
   root.traverseVisible((o) => {
     if (o.isMesh && physical.has(o.material)) glazes.push(o)
-    if (o.isMesh && /Core$|Bulb$|PaperLantern\d_Shade/.test(o.name))
-      bulbs.push(o)
+    if (o.isMesh && /Core$|Bulb$|PaperLantern\d_Shade/.test(o.name)) bulbs.push(o)
   })
-  const originalLamps = lamps.map((x) => [
-    x,
-    x.position.clone(),
-    x.scale.clone(),
-  ])
+  const originalLamps = lamps.map((x) => [x, x.position.clone(), x.scale.clone()])
   const panel = glazes.filter((x) => x.name.includes('Glazing_')),
     hopper = byName('Grinder_Hopper_Clear')
   const centers = originalLamps.map(
@@ -719,54 +807,48 @@ void main(){
     food: 1,
   }
   let haloActive = false
+
   function configure(v) {
     front.value = v.trans || v.reflectOnly ? 0 : 1
     reflection.value = v.glass || v.reflectOnly ? 1 : 0
     leaf.value = v.plants ? 1 : 0
     bean.value = v.beans ? 1 : 0
+
     for (const [m, s] of snapshot) {
       const n = m.name
+
       if (s.roughness !== undefined) m.roughness = s.roughness
       if (s.sheen !== undefined) m.sheen = s.sheen
-      if (s.emissiveIntensity !== undefined)
-        m.emissiveIntensity = s.emissiveIntensity
+      if (s.emissiveIntensity !== undefined) m.emissiveIntensity = s.emissiveIntensity
       if (physical.has(m)) {
         const was = m.transmission > 0
+
         m.transmission = v.trans ? physical.get(m) : 0
         m.opacity = v.trans ? 1 : s.opacity
         m.depthWrite = !!v.trans
         m.transparent = !v.trans
         m.side = v.trans || v.double ? T.DoubleSide : s.side
+
         if (v.glass)
-          m.opacity = n.includes('Vitrine')
-            ? 0.058
-            : n.includes('Cristal')
-              ? 0.112
-              : s.opacity
-        if (was !== !!v.trans || v.double || m.userData.wasDouble)
-          m.needsUpdate = true
+          m.opacity = n.includes('Vitrine') ? 0.058 : n.includes('Cristal') ? 0.112 : s.opacity
+        if (was !== !!v.trans || v.double || m.userData.wasDouble) m.needsUpdate = true
+
         m.userData.wasDouble = !!v.double
       }
       if (v.pbr) {
         if (/Tampo encerado/.test(n)) m.roughness *= 0.87
-        if (/Inox escovado/.test(n))
-          m.roughness = Math.min(0.75, s.roughness * 1.13 + 0.025)
-        if (/Junta do piso/.test(n))
-          m.roughness = Math.min(1, s.roughness + 0.04)
+        if (/Inox escovado/.test(n)) m.roughness = Math.min(0.75, s.roughness * 1.13 + 0.025)
+        if (/Junta do piso/.test(n)) m.roughness = Math.min(1, s.roughness + 0.04)
         if (/Ladrilho/.test(n)) m.roughness *= 0.93
-        if (/Ganache|CremaII/.test(n))
-          m.roughness = Math.min(1, s.roughness * (v.food ?? 1.14))
+        if (/Ganache|CremaII/.test(n)) m.roughness = Math.min(1, s.roughness * (v.food ?? 1.14))
       }
       if (v.cloth && s.sheen)
-        m.sheen = Math.min(
-          1,
-          s.sheen * (/Moletom|Malha/.test(n) ? 3.4 : /Couro/.test(n) ? 1 : 1.8),
-        )
-      if (v.glow && /Opalina|Lâmpada/.test(n))
-        m.emissiveIntensity *= v.hot ?? 1.2
+        m.sheen = Math.min(1, s.sheen * (/Moletom|Malha/.test(n) ? 3.4 : /Couro/.test(n) ? 1 : 1.8))
+      if (v.glow && /Opalina|Lâmpada/.test(n)) m.emissiveIntensity *= v.hot ?? 1.2
       if (v.glow && /Skills/.test(n)) m.emissiveIntensity *= 0.83
     }
     if (hopper) hopper.visible = !v.noShell
+
     originalLamps.forEach(([x, pos, scale], i) => {
       x.position.copy(v.glow ? centers[i] : pos)
       x.scale.copy(scale).multiplyScalar(v.glow ? 1.28 : 1)
@@ -775,27 +857,26 @@ void main(){
     glow.opacity = v.glow ? (v.halo ?? 1.2) : 1
     glow.color.set(v.glow ? 0xffa44b : 0xff9834)
     haloActive = !!v.glow
+
     if (v.glow)
       originalLamps.forEach(([x, pos, scale], i) => {
         x.scale.copy(scale).multiplyScalar(i < 2 ? 0.97 : 1.14)
-        x.position.addScaledVector(
-          c.position.clone().sub(target).normalize(),
-          v.shift ?? 0.19,
-        )
+        x.position.addScaledVector(c.position.clone().sub(target).normalize(), v.shift ?? 0.19)
       })
     if (v.bellyOff) {
-      for (const m of surfaces)
-        if (m.name.includes('Barriga')) m.emissiveIntensity = 0
+      for (const m of surfaces) if (m.name.includes('Barriga')) m.emissiveIntensity = 0
     }
     if (v.stripOff) {
-      for (const m of surfaces)
-        if (/Cafe$|Fita/.test(m.name)) m.emissiveIntensity = 0
+      for (const m of surfaces) if (/Cafe$|Fita/.test(m.name)) m.emissiveIntensity = 0
     }
   }
+
   configure(proposed)
   const toward = new T.Vector3()
+
   function orientLamps() {
     if (!haloActive) return
+
     c.getWorldDirection(toward).negate()
     originalLamps.forEach(([x], i) =>
       x.position.copy(centers[i]).addScaledVector(toward, i < 2 ? 0.205 : 0.19),
@@ -810,25 +891,33 @@ void main(){
     quad.traverse((o) => o.geometry?.dispose())
   })
   const daylight = createWindowLight(scene, c, mobile ? 32 : 96, mobile)
+
   cleanup.push(daylight.dispose)
   const animations = createAnimations(signal)
   const motion = createMotion(drawSafely, animations, signal, mobile)
+
   animations.economy(eco)
   const plants = withSakura(createFoliage(root, c, canvas), root, c)
   const foliage = daylight.wrap(plants, motion.invalidate)
-  const radio = receiver && installRadio(receiver,scene,c,canvas,signal,motion.invalidate)
+  const radio = receiver && installRadio(receiver, scene, c, canvas, signal, motion.invalidate)
   const rain = visitClimate() === 'rain-window' ? installRain(scene, mobile) : null
+
   if (rain) {
     const now = new Date()
+
     rain.hour(now.getHours() + now.getMinutes() / 60)
     cleanup.push(rain.dispose)
   }
+
   const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight, rain?.meshes)
+
   cleanup.push(backdrop.dispose)
   let petals, discovery
   let lastSceneChange = -Infinity
+
   function draw(ambientOnly = false) {
     const now = performance.now()
+
     if (!ambientOnly) lastSceneChange = now
     // Hysteresis avoids reallocating targets on every pinch frame.
     if (mobile && !eco && !reduced && !ambientOnly && (closeDetail ? c.zoom < 2.5 : c.zoom > 3.5)) {
@@ -842,7 +931,9 @@ void main(){
       discovery?.refresh()
       canvas.dataset.zoom = '×' + c.zoom.toFixed(1)
     }
+
     const enabled = animations.active
+
     rain?.present(animations.elapsed, enabled)
     petals?.present(enabled)
     discovery?.present(enabled)
@@ -851,58 +942,79 @@ void main(){
     // Cache management is a presentation policy. The animation clock keeps
     // advancing irrespective of the cost or selection of these render passes.
     const useCache = ambientOnly && enabled && !motion.interacting && now - lastSceneChange >= 200
+
     canvas.dataset.frame = useCache ? 'ambient' : 'scene'
+
     if (useCache && petals && discovery) {
       r.info.reset()
       backdrop.draw(petals.mesh, discovery.points, radio?.notes)
+
       if (!reduced) daylight.air(r)
+
       return
     }
     if (!enabled) backdrop.release()
     else backdrop.invalidate()
+
     batch.detail((r.domElement.width * c.zoom) / (c.right - c.left))
     orientLamps()
     r.info.reset()
     r.render(scene, c)
+
     if (!reduced) daylight.air(r)
   }
+
   for (const m of mats) {
     if (m.name.endsWith('Ladrilho')) m.color.multiplyScalar(0.86)
-    if (m.name.endsWith('Argila') || m.name.endsWith('Junta de cal'))
-      m.color.multiplyScalar(1.17)
+    if (m.name.endsWith('Argila') || m.name.endsWith('Junta de cal')) m.color.multiplyScalar(1.17)
   }
+
   checkContext()
   const parallel = !!gl.getExtension('KHR_parallel_shader_compile')
+
   if (parallel) {
     // Own the polling loop so a lost context cannot leave compileAsync polling forever.
     r.compile(scene, c)
     const deadline = performance.now() + 60000
+
     while (r.info.programs.some((p) => !p.isReady())) {
       await frame()
       checkContext()
-      if (performance.now() > deadline && !document.hidden &&
-          r.info.programs.some(p => !p.isReady())) throw failure('gpu', 'Shader timeout')
+
+      if (
+        performance.now() > deadline &&
+        !document.hidden &&
+        r.info.programs.some((p) => !p.isReady())
+      )
+        throw failure('gpu', 'Shader timeout')
     }
   }
+
   checkContext()
   draw()
   const submitted = r.info.render.calls > 0 && r.info.render.triangles > 0
+
   await frame()
   checkContext()
   const error = gl.getError()
+
   if (shaderFailed) throw failure('gpu', 'Shader compilation failed')
-  if (!submitted || !gl.drawingBufferWidth || !gl.drawingBufferHeight ||
-      error !== gl.NO_ERROR) throw failure('gpu', 'First frame failed, WebGL error ' + error)
+  if (!submitted || !gl.drawingBufferWidth || !gl.drawingBufferHeight || error !== gl.NO_ERROR)
+    throw failure('gpu', 'First frame failed, WebGL error ' + error)
+
   function drawSafely(ambientOnly) {
     if (signal.aborted) return
     try {
       draw(ambientOnly)
+
       if (shaderFailed) throw failure('gpu', 'Shader compilation failed during draw')
     } catch (error) {
       if (!onRenderError) throw error
-      onRenderError(gl.isContextLost() ? failure('context-lost','WebGL context lost') : error)
+
+      onRenderError(gl.isContextLost() ? failure('context-lost', 'WebGL context lost') : error)
     }
   }
+
   const controls = navigation({
     canvas,
     c,
@@ -921,33 +1033,52 @@ void main(){
       animations.economy(value)
     },
   })
+
   cleanup.push(controls.dispose)
   petals = installPetals(scene, c)
   discovery = createDiscovery(controls.zones, c, canvas, stencil, byName('DailySpecials_Slate'))
+
   if (discovery.rim) scene.add(discovery.rim.mask, discovery.rim.edge)
+
   scene.add(discovery.points)
-  animations.connect({
-    advance(dt) {
-      petals.advance(dt)
-      foliage.advance(dt)
-      discovery.advance(dt)
+  animations.connect(
+    {
+      advance(dt) {
+        petals.advance(dt)
+        foliage.advance(dt)
+        discovery.advance(dt)
+      },
+      reset: foliage.reset,
     },
-    reset: foliage.reset,
-  }, motion.invalidate)
+    motion.invalidate,
+  )
   motion.start()
+
   function setRadioActive(value) {
     if (signal.aborted || value === radioActive) return
+
     radioActive = value
+
     if (!eco && (mobile || Math.min(canvas.clientWidth, canvas.clientHeight) <= 600)) {
       backdrop.release()
       fitStage()
       controls.invalidate()
     }
   }
+
   return Object.assign(controls, {
     radioActive: setRadioActive,
-    rainModal(open) { rain?.modal(open, animations.elapsed) },
-    markAbout: () => { discovery.visit('About'); motion.invalidate() },
-    setHour(hour) { radio?.hour(hour); rain?.hour(hour); foliage.setHour(hour) },
+    rainModal(open) {
+      rain?.modal(open, animations.elapsed)
+    },
+    markAbout: () => {
+      discovery.visit('About')
+      motion.invalidate()
+    },
+    setHour(hour) {
+      radio?.hour(hour)
+      rain?.hour(hour)
+      foliage.setHour(hour)
+    },
   })
 }

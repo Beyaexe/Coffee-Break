@@ -1,42 +1,46 @@
 import { lazy, Suspense } from 'react'
-import type {Cafe} from './renderer.mjs'
+import type { Cafe } from './renderer.mjs'
 import Panel from './Panel'
 import Resume from './Resume'
-import {copy,ids,type Locale} from './profile'
+import { copy, ids, type Locale } from './profile'
 
-const index='DailySpecials'
-const Guestbook=lazy(()=>import('./Guestbook'))
-export default function CoffeeBreak({cafe,section,go,locale,change,eco,setEco}:{
- eco:boolean,setEco:(value:boolean)=>void,
- cafe?:Cafe,section:string|null,go:(name:string|null)=>void,locale:Locale,change:(lang:Locale)=>void
-}){
- const t=copy[locale]
- const menu=section===index
- const page=section
- const close=()=>go(null)
+const index = 'DailySpecials'
+const Guestbook = lazy(() => import('./Guestbook'))
+
+export default function CoffeeBreak({
+  cafe,
+  section,
+  go,
+  locale,
+  change,
+  eco,
+  setEco,
+}: {
+  eco: boolean
+  setEco: (value: boolean) => void
+  cafe?: Cafe
+  section: string | null
+  go: (name: string | null) => void
+  locale: Locale
+  change: (lang: Locale) => void
+}) {
+  const t = copy[locale]
+  const menu = section === index
+  const page = section
+  const close = () => go(null)
+
   return (
     <>
       <div className="dock" hidden={!!page}>
         {section && (
-          <button
-            className="back"
-            onClick={() => close()}
-            aria-label={t.back}
-          >
+          <button className="back" onClick={() => close()} aria-label={t.back}>
             ←
           </button>
         )}
         {section && (
-          <strong aria-live="polite">
-            {t.labels[ids.findIndex(id=>id===section)]}
-          </strong>
+          <strong aria-live="polite">{t.labels[ids.findIndex((id) => id === section)]}</strong>
         )}
-        <button
-
-          className="menu"
-          aria-haspopup="dialog"
-          onClick={() => go(index)}
-        >
+        <button className="menu" aria-haspopup="dialog" onClick={() => go(index)}>
           <svg
             width="18"
             height="18"
@@ -51,18 +55,46 @@ export default function CoffeeBreak({cafe,section,go,locale,change,eco,setEco}:{
           {t.menu}
         </button>
       </div>
-      <Panel page={page} title={menu?'Coffee Break':t.labels[ids.findIndex(id=>id===page)]} locale={locale} change={change} close={close}>
-        {menu ? <>
-          <nav aria-label={t.menu}>
-            {ids.map((id,i)=><button key={id} onClick={()=>go(id)}>
-              {t.labels[i]}<span aria-hidden="true">↗</span>
-            </button>)}
-          </nav>
-          <footer>
-            <button disabled={!cafe} onClick={()=>cafe?.overview()}>{t.overview}</button>
-            <button disabled={!cafe} aria-pressed={eco} onClick={()=>{cafe?.economy(!eco);setEco(!eco)}}>{t.eco}</button>
-          </footer>
-        </> : page === 'Guestbook' ? <Suspense fallback={<p role="status">{t.guestbookLoading}</p>}><Guestbook locale={locale}/></Suspense> : page && <Resume key={page} page={page} locale={locale}/>}
+      <Panel
+        page={page}
+        title={menu ? 'Coffee Break' : t.labels[ids.findIndex((id) => id === page)]}
+        locale={locale}
+        change={change}
+        close={close}
+      >
+        {menu ? (
+          <>
+            <nav aria-label={t.menu}>
+              {ids.map((id, i) => (
+                <button key={id} onClick={() => go(id)}>
+                  {t.labels[i]}
+                  <span aria-hidden="true">↗</span>
+                </button>
+              ))}
+            </nav>
+            <footer>
+              <button disabled={!cafe} onClick={() => cafe?.overview()}>
+                {t.overview}
+              </button>
+              <button
+                disabled={!cafe}
+                aria-pressed={eco}
+                onClick={() => {
+                  cafe?.economy(!eco)
+                  setEco(!eco)
+                }}
+              >
+                {t.eco}
+              </button>
+            </footer>
+          </>
+        ) : page === 'Guestbook' ? (
+          <Suspense fallback={<p role="status">{t.guestbookLoading}</p>}>
+            <Guestbook locale={locale} />
+          </Suspense>
+        ) : (
+          page && <Resume key={page} page={page} locale={locale} />
+        )}
       </Panel>
     </>
   )

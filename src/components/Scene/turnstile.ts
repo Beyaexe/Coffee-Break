@@ -17,32 +17,43 @@ export type Turnstile = {
   remove: (widget: string) => void
 }
 
-declare global { interface Window { turnstile?: Turnstile } }
+declare global {
+  interface Window {
+    turnstile?: Turnstile
+  }
+}
 
 let loading: Promise<Turnstile> | undefined
 
 export function loadTurnstile(): Promise<Turnstile> {
   if (loading) return loading
+
   loading = new Promise((resolve, reject) => {
     const script = document.createElement('script')
     let settled = false
     const timeout = window.setTimeout(fail, 15000)
+
     function fail() {
       if (settled) return
+
       settled = true
       window.clearTimeout(timeout)
       script.remove()
       loading = undefined
       reject(new Error('turnstile unavailable'))
     }
+
     function ready() {
       const api = window.turnstile
+
       if (!api) return fail()
       if (settled) return
+
       settled = true
       window.clearTimeout(timeout)
       resolve(api)
     }
+
     if (window.turnstile) ready()
     else {
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
@@ -52,5 +63,6 @@ export function loadTurnstile(): Promise<Turnstile> {
       document.head.appendChild(script)
     }
   })
+
   return loading
 }

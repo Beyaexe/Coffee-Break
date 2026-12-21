@@ -37,34 +37,49 @@ export function createMotion(
       const cameraChanged = camera?.advance(now) ?? false
       const animated = animations.sample(now)
       const sceneChanged = dirty || cameraChanged
+
       dirty = false
+
       if (sceneChanged || animated) {
         lastDraw = now
         draw(!sceneChanged)
       }
     }
+
     pending = undefined
     schedule()
   }
 
   function suspend() {
     if (pending !== undefined) cancelAnimationFrame(pending)
+
     pending = undefined
     lastDraw = -Infinity
     animations.pause()
     camera?.pause()
   }
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) suspend()
-    else schedule()
-  }, { signal })
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) suspend()
+      else schedule()
+    },
+    { signal },
+  )
   signal.addEventListener('abort', suspend, { once: true })
 
   return {
     invalidate,
-    get interacting() { return camera?.interacting() ?? false },
-    camera(value: CameraMotion) { camera = value },
-    start() { started = true; schedule() },
+    get interacting() {
+      return camera?.interacting() ?? false
+    },
+    camera(value: CameraMotion) {
+      camera = value
+    },
+    start() {
+      started = true
+      schedule()
+    },
   }
 }
