@@ -20,7 +20,7 @@ class Prepared {
     return column ? row?.[column] ?? null : row
   }
   async all() { return { results: db.query(this.sql).all(...this.values) } }
-  execute() { return { meta: { changes: db.query(this.sql).run(...this.values).changes } } }
+  execute() { return /^SELECT/i.test(this.sql.trim()) ? { results: db.query(this.sql).all(...this.values), meta: { changes: 0 } } : { results: [], meta: { changes: db.query(this.sql).run(...this.values).changes } } }
   async run() { return this.execute() }
 }
 
@@ -90,6 +90,10 @@ test('thread replies require moderation, withdrawal hides descendants, owner bad
   expect(await publicRows(`/messages/${rootId}/replies`)).toEqual([])
   expect((await review(nestedId, 'approved', 'rejected')).status).toBe(409)
   expect((await publicRows())[0]?.reply_count).toBe(0)
+  const thread = await (await request(`/messages/${rootId}/replies`)).json()
+  expect(thread.root.id).toBe(rootId)
+  await review(rootId, 'rejected', 'approved')
+  expect((await request(`/messages/${rootId}/replies`)).status).toBe(404)
 })
 
 test('rejects invalid graphemes, privileged fields, forged CAPTCHA, replay, and excess bytes', async () => {

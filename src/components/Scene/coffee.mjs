@@ -8,12 +8,13 @@ export const names = [
   'Languages',
   'Projects',
   'Contact',
+  'Guestbook',
 ]
 export function prepare(root) {
   const sets = new Map(),
     lod = [],
-    targets = names.map((n) => root.getObjectByName(n))
-  if (targets.some((t) => !t)) throw Error('Raiz ausente')
+    targets = names.map((n) => root.getObjectByName(n)).filter(Boolean)
+  if (names.some(name => name !== 'Guestbook' && !targets.some(target => target.name === name))) throw Error('Raiz ausente')
   const petals = new Map()
   root.updateMatrixWorld(true)
   root.traverse((o) => {

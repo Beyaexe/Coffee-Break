@@ -12,6 +12,7 @@ const shots = {
   Languages: [-69, 13],
   Projects: [-58, 11],
   Contact: [-20, 26],
+  Guestbook: [-16, 28],
 }
 
 export function overviewZoom(canvas) {
@@ -61,7 +62,7 @@ export function navigation({
     capture,
   )
   ctl.enabled = true
-  const items = [...batch.targets, root.getObjectByName('DailySpecials'),root.getObjectByName('CoffeeBreak_Radio')].filter(Boolean)
+  const items = [...batch.targets, root.getObjectByName('DailySpecials'), root.getObjectByName('CoffeeBreak_Radio')].filter(Boolean)
   // The four stacked books and the five upright volumes share one shelf.
   const shelf = items.find(item => item.name === 'Languages')
   const books = new Set(shelf.children.filter(child =>
@@ -85,13 +86,20 @@ export function navigation({
       const diploma = item.children.find(child => /^Education_Diploma\.?001$/.test(child.name))
       if (diploma) parts = [diploma]
     }
+    // Frame the box and tabletop, rather than the full pedestal; the hit area stays intact.
+    const guestbookOrigin = item.name === 'Guestbook' ? item.matrixWorld.clone().invert() : null
+    const boxSpace = new T.Matrix4(), boxPoint = new T.Vector3()
     for (const part of parts) {
       part.traverseVisible(mesh => {
         if (!mesh.isMesh) return
         local.multiplyMatrices(inverse, mesh.matrixWorld)
         const pos = mesh.geometry.attributes.position
-        for (let i = 0; i < pos.count; i++)
-          bounds.expandByPoint(point.fromBufferAttribute(pos, i).applyMatrix4(local))
+        if (guestbookOrigin) boxSpace.multiplyMatrices(guestbookOrigin, mesh.matrixWorld)
+        for (let i = 0; i < pos.count; i++) {
+          point.fromBufferAttribute(pos, i)
+          if (guestbookOrigin && boxPoint.copy(point).applyMatrix4(boxSpace).y < -.06) continue
+          bounds.expandByPoint(point.applyMatrix4(local))
+        }
       })
     }
     frames.set(item.name, {
@@ -165,7 +173,7 @@ export function navigation({
     const below = !rect?.width || Math.abs(rect.left + rect.right - width) < 2
     const freeW = below ? width : rect.left
     const freeH = below ? (rect?.top || height - 72) : height
-    const fill = name === 'CoffeeBreak_Radio' ? .58 : name === 'Projects' ? .94 : menu ? .88 : name === 'Languages' ? .92 : name === 'Education' ? .81 : .86
+    const fill = name === 'CoffeeBreak_Radio' ? .58 : name === 'Guestbook' ? .72 : name === 'Projects' ? .94 : menu ? .88 : name === 'Languages' ? .92 : name === 'Education' ? .81 : .86
     const pixels = Math.min(freeW * fill / size.x, freeH * .80 / size.y)
     const zoom = T.MathUtils.clamp(pixels * (c.right-c.left) / width, ctl.minZoom, ctl.maxZoom)
     const unit = (c.right-c.left) / (width * zoom)
@@ -235,6 +243,8 @@ export function navigation({
     if (!active && name && !traveling()) origin = state()
     active = name
     select(name)
+    // Preserve HTML access if an older GLB lacks the optional Guestbook object.
+    if (name === 'Guestbook' && !frames.has(name)) return
     travel(name ? { preset: name } : origin)
   }
   const ray = new T.Raycaster()
@@ -276,7 +286,7 @@ export function navigation({
   canvas.addEventListener('wheel', takeControl, capture)
   // O acerto direto prevalece. Só testar a margem perto dos dois alvos pequenos.
   const areas = items
-    .filter((o) => ['Experience', 'Projects','CoffeeBreak_Radio'].includes(o.name))
+    .filter((o) => ['Experience', 'Projects', 'CoffeeBreak_Radio', 'Guestbook'].includes(o.name))
     .map((o) => ({ object: o, bounds: new T.Box3().setFromObject(o) }))
 
   function nearby(x, y) {

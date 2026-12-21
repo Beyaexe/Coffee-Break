@@ -106,10 +106,10 @@ function cursor(url: URL): [string | null, string | null] {
   return [date, id]
 }
 
-function page<T extends Row>(rows: T[], date: 'published_at' | 'created_at') {
+function page<T extends Row>(rows: T[], date: 'published_at' | 'created_at', root?: Row) {
   const messages = rows.slice(0, pageSize)
   const last = messages.at(-1)
-  return json({ messages, nextCursor: rows.length > pageSize && last ? `${last[date]}|${last.id}` : null })
+  return json({ messages, nextCursor: rows.length > pageSize && last ? `${last[date]}|${last.id}` : null, ...(root ? { root } : {}) })
 }
 
 async function listRoots(env: Env, url: URL) {
@@ -124,12 +124,17 @@ async function listRoots(env: Env, url: URL) {
 
 async function listReplies(env: Env, url: URL, root: string) {
   const [date, id] = cursor(url)
-  const result = await env.DB.prepare(`SELECT ${publicFields} FROM messages m
+  const rootQuery = env.DB.prepare(`SELECT ${publicFields} FROM messages m
+    WHERE m.id = ? AND m.parent_id IS NULL AND m.status = 'approved' AND m.published_at IS NOT NULL`).bind(root)
+  const repliesQuery = env.DB.prepare(`SELECT ${publicFields} FROM messages m
     WHERE m.root_id = ? AND m.parent_id IS NOT NULL AND m.status = 'approved' AND m.published_at IS NOT NULL
     AND EXISTS (SELECT 1 FROM messages p WHERE p.id = ? AND p.parent_id IS NULL AND p.status = 'approved')
     ${date ? 'AND (m.published_at, m.id) > (?, ?)' : ''}
-    ORDER BY m.published_at ASC, m.id ASC LIMIT ?`).bind(root, root, ...(date ? [date, id] : []), pageSize + 1).all<Row>()
-  return page(result.results, 'published_at')
+    ORDER BY m.published_at ASC, m.id ASC LIMIT ?`).bind(root, root, ...(date ? [date, id] : []), pageSize + 1)
+  const [rootResult, repliesResult] = await env.DB.batch<Row>([rootQuery, repliesQuery])
+  const visibleRoot = rootResult?.results[0]
+  if (!visibleRoot) error(404, 'parent_unavailable')
+  return page(repliesResult?.results ?? [], 'published_at', visibleRoot)
 }
 
 async function hash(value: string) {

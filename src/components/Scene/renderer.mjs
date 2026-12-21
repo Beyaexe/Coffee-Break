@@ -80,6 +80,14 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   const url = new URL(import.meta.env.BASE_URL + `models/${model}.glb`, document.baseURI)
   const radioFile = fetch(new URL('radio.glb',url),{signal})
     .then(res=>res.ok ? res.arrayBuffer() : null).catch(()=>null)
+  const menuPatchFile = new T.TextureLoader().loadAsync(new URL('daily-guestbook.webp', url).href).then(texture => {
+    if (signal.aborted) { texture.dispose(); return null }
+    cleanup.push(() => texture.dispose())
+    texture.colorSpace = T.SRGBColorSpace
+    texture.flipY = false
+    texture.anisotropy = 4
+    return texture
+  }).catch(() => null)
   let bytes
   try {
     const response = await fetch(url, { signal })
@@ -178,6 +186,9 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
       }
     }
   }
+  const menuPatch = await menuPatchFile
+  checkContext()
+  const slateMaterial = root.getObjectByName('DailySpecials_Slate')?.material
   const batch = prepare(root)
   const ink = reduced ? null : pantryInk()
   if (ink) cleanup.push(()=>ink.dispose())
@@ -195,10 +206,27 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     if (m.sheen) m.sheen *= 0.12
     if (m.emissiveMap || /CS708/.test(m.name)) m.emissiveIntensity *= 1.24
     const labeled = ink && m.name.includes('Emporio') && m.metalness === 0
+    const patchSlate = menuPatch && m === slateMaterial
     // The metallic channel contributes zero. Keep the packed roughness map.
     if (labeled) m.metalnessMap = null
     m.onBeforeCompile = (shader) => {
       if(labeled) applyInk(shader,ink)
+      if (patchSlate) {
+        shader.uniforms.guestbookMenuPatch = { value: menuPatch }
+        shader.fragmentShader = 'uniform sampler2D guestbookMenuPatch;\n' + shader.fragmentShader
+        // A small patch over the original atlas, preserving every other illustrated surface.
+        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+  vec2 patchUV = (vMapUv * 3072.0 - vec2(810.0, 680.0)) / vec2(600.0, 170.0);
+  if (all(greaterThanEqual(patchUV, vec2(0.0))) && all(lessThanEqual(patchUV, vec2(1.0)))) {
+    vec2 edge = min(patchUV, 1.0 - patchUV) * vec2(600.0, 170.0);
+    sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(guestbookMenuPatch, patchUV), smoothstep(0.0, 3.0, min(edge.x, edge.y)));
+  }
+  diffuseColor *= sampledDiffuseColor;
+#endif
+`)
+      }
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <tonemapping_fragment>',
         `
@@ -217,7 +245,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
         )
     }
     m.customProgramCacheKey = () =>
-      /Vitrine|Cristal/.test(m.name) ? 'edge' : labeled ? 'pantry' : 'regular'
+      patchSlate ? 'guestbook-menu' : /Vitrine|Cristal/.test(m.name) ? 'edge' : labeled ? 'pantry' : 'regular'
   }
   status('lighting')
   const gen = new T.PMREMGenerator(r),

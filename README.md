@@ -36,8 +36,15 @@ A música tenta começar quando a cafeteria fica pronta. Se o navegador pedir um
 | Idiomas | Livros na estante |
 | Contato | Terminal e caixa registradora |
 | Projetos | Mural com sete fotos. Por enquanto, a câmera aproxima o mural sem abrir uma seção de texto. |
+| Guestbook | Caixa de cartões na mesa pequena próxima à entrada |
 
 Em **Formação**, você também pode praticar japonês com o Yo!, consultar o código do CeuEscuro.UI e assistir ao meu curta em 3D.
+
+## Guestbook
+
+Abra a caixa de cartões na entrada da cafeteria ou escolha Guestbook no Menu. Você pode escrever mensagens de até 450 caracteres e responder a mensagens publicadas. Mensagens e respostas passam por moderação manual; a confirmação de envio não significa publicação imediata.
+
+O mural é carregado sob demanda, tem paginação de 20 mensagens ou respostas e permite atualização manual. A API e a administração são mantidas no pacote [worker](worker/README.md); o frontend usa `VITE_GUESTBOOK_API_URL` e a site key pública configurada em `VITE_TURNSTILE_SITE_KEY`.
 
 ## Como explorar
 

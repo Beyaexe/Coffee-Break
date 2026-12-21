@@ -216,3 +216,12 @@ dialog.reader[open] { display:flex; flex-direction:column } .reader .card { min-
 @media (orientation: landscape) and (max-height: 529px) {
   dialog.projects-reader { max-height: 94dvh }
 }
+
+/* Fixed Guestbook viewport while its lazy content loads. */
+dialog.guestbook-reader[open] { height: min(78dvh, 660px); }
+.guestbook-reader .card { flex: 1; min-height: 0; }
+.guestbook-reader .reading-area { flex: 1; min-height: 0; }
+@media (orientation: portrait), (max-width: 709px) {
+  dialog.guestbook-reader[open] { height: 64dvh; max-height: 64dvh; }
+}
+@media (orientation: landscape) and (max-height: 529px) { dialog.guestbook-reader[open] { height: 94dvh; max-height: 94dvh; } }

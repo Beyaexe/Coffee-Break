@@ -35,7 +35,7 @@ O painel permite examinar a fila e o contexto da mensagem respondida, aprovar, r
 |---|---|---|
 | GET | `/` | Verificação de disponibilidade |
 | GET | `/messages?cursor=...` | Até 20 raízes aprovadas, `reply_count` limitado a 101 (101 significa 100+) |
-| GET | `/messages/:id/replies?cursor=...` | Até 20 respostas aprovadas da raiz |
+| GET | `/messages/:id/replies?cursor=...` | Raiz pública e até 20 respostas aprovadas; 404 se a raiz foi retirada |
 | POST | `/messages` | `{name, body, parentId?, submissionId, token}`; recebe HTTP 202 após salvar |
 | GET | `/admin` | Painel protegido por Access |
 | GET | `/admin/messages?status=pending&cursor=...` | Fila protegida |

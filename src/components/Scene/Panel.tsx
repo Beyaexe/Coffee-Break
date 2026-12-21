@@ -23,7 +23,7 @@ export default function Panel({page,title,locale,change,close,children}:{
    el.scrollTop=0
    heading.current?.focus({preventScroll:true})
  },[page])
- return <dialog ref={dialog} className={page==='Projects'?'reader projects-reader':page && page !== 'DailySpecials'?'reader':''} aria-labelledby="panel-title"
+ return <dialog ref={dialog} className={page==='Projects'?'reader projects-reader':page==='Guestbook'?'reader guestbook-reader':page && page !== 'DailySpecials'?'reader':''} aria-labelledby="panel-title"
    onCancel={e=>{e.preventDefault();close()}}
    onClick={e=>{if(e.target===e.currentTarget)close()}}>
    <div className="card">

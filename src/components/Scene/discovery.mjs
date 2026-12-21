@@ -58,7 +58,7 @@ export function createDiscovery(zones, camera, canvas, stencil, slate) {
   const groups = new Map()
   const toward = camera.getWorldDirection(new T.Vector3()).negate()
   // Calibrated from projected silhouettes at home. Keep a floor for newsprint and separated cards.
-  const count = { About: 23, Experience: 6, Education: 23, Skills: 16, Languages: 19, Projects: 21, Contact: 14 }
+  const count = { About: 23, Experience: 6, Education: 23, Skills: 16, Languages: 19, Projects: 21, Contact: 14, Guestbook: 16 }
   const particles = []
   for (const [name, parts] of zones) {
     if (visited.has(name)) continue
@@ -177,7 +177,7 @@ function createRim(zones, canvas) {
   }
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-  const index = new T.BufferAttribute(new Uint16Array(length), 1)
+  const index = new T.BufferAttribute(vertices.length / 3 > 65535 ? new Uint32Array(length) : new Uint16Array(length), 1)
   geometry.setIndex(index)
   const common = {
     transparent: true, depthWrite: false, stencilWrite: true, toneMapped: false,
@@ -226,12 +226,12 @@ function createRim(zones, canvas) {
   }
 }
 
-// Local coordinates on the v027 slate. One small chalk stamp shared by all seven rows.
+// Local coordinates on the slate. Share one small chalk stamp across the menu rows.
 function createChecks(slate) {
   const rows = {
     About: [-.204, .102], Experience: [.004, -.038], Education: [-.023, -.178],
     Skills: [-.226, -.318], Languages: [.696, .102], Projects: [.585, -.038],
-    Contact: [.585, -.178],
+    Contact: [.585, -.178], Guestbook: [.655, -.318],
   }
   const stamp = document.createElement('canvas')
   stamp.width = 96

@@ -1,9 +1,11 @@
+import { lazy, Suspense } from 'react'
 import type {Cafe} from './renderer.mjs'
 import Panel from './Panel'
 import Resume from './Resume'
 import {copy,ids,type Locale} from './profile'
 
 const index='DailySpecials'
+const Guestbook=lazy(()=>import('./Guestbook'))
 export default function CoffeeBreak({cafe,section,go,locale,change,eco,setEco}:{
  eco:boolean,setEco:(value:boolean)=>void,
  cafe?:Cafe,section:string|null,go:(name:string|null)=>void,locale:Locale,change:(lang:Locale)=>void
@@ -60,7 +62,7 @@ export default function CoffeeBreak({cafe,section,go,locale,change,eco,setEco}:{
             <button disabled={!cafe} onClick={()=>cafe?.overview()}>{t.overview}</button>
             <button disabled={!cafe} aria-pressed={eco} onClick={()=>{cafe?.economy(!eco);setEco(!eco)}}>{t.eco}</button>
           </footer>
-        </> : page && <Resume key={page} page={page} locale={locale}/>}
+        </> : page === 'Guestbook' ? <Suspense fallback={<p role="status">{t.guestbookLoading}</p>}><Guestbook locale={locale}/></Suspense> : page && <Resume key={page} page={page} locale={locale}/>}
       </Panel>
     </>
   )

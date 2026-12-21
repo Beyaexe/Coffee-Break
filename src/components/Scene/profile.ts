@@ -4,12 +4,13 @@ export const contacts = {
   Email: 'mailto:jonatas109620@gmail.com',
   WhatsApp: 'https://wa.me/5511950489282',
 }
-export const ids = ['About','Experience','Education','Skills','Languages','Projects','Contact'] as const
+export const ids = ['About','Experience','Education','Skills','Languages','Projects','Contact','Guestbook'] as const
 export const locales = ['pt-BR','en','ja'] as const
 export type Locale = typeof locales[number]
 export const copy = {
  'pt-BR': {
-  labels: ['Sobre mim','Experiência','Formação','Habilidades','Idiomas','Projetos','Contato'],
+  labels: ['Sobre mim','Experiência','Formação','Habilidades','Idiomas','Projetos','Contato','Guestbook'],
+  guestbookLoading:'Abrindo o mural…',
   menu:'Menu', close:'Fechar', back:'Voltar à vista anterior', overview:'Vista geral', eco:'Econômico', language:'Idioma da interface', email:'E-mail',
   canvas:'Cafeteria 3D. Arraste para explorar ou use o Menu.', retry:'Tentar de novo',
   status: {
@@ -33,7 +34,8 @@ Atuei no desenvolvimento de soluções para o mercado financeiro e de criptoativ
 Se você chegou até aqui, fique à vontade para entrar em contato! Será um prazer trocar ideias, conversar sobre tecnologia ou simplesmente conhecer novas pessoas.`
  },
  en: {
-  labels:['About me','Experience','Education','Skills','Languages','Projects','Contact'],
+  labels:['About me','Experience','Education','Skills','Languages','Projects','Contact','Guestbook'],
+  guestbookLoading:'Opening guestbook…',
   menu:'Menu',close:'Close',back:'Return to previous view',overview:'Overview',eco:'Power saver',language:'Interface language',email:'Email',
   canvas:'3D coffee shop. Drag to explore or use the menu.',retry:'Try again',
   status: {
@@ -57,7 +59,8 @@ I’ve developed software for the financial and crypto asset markets, SaaS platf
 If you’ve made it this far, feel free to get in touch! I’d love to exchange ideas, talk about technology, or simply meet new people.`
  },
  ja: {
-  labels:['自己紹介','職歴','学歴','スキル','語学力','プロジェクト','お問い合わせ'],
+  labels:['自己紹介','職歴','学歴','スキル','語学力','プロジェクト','お問い合わせ','ゲストブック'],
+  guestbookLoading:'ゲストブックを開いています…',
   menu:'メニュー',close:'閉じる',back:'前の視点に戻る',overview:'全体を見る',eco:'省電力',language:'表示言語',email:'メール',
   canvas:'3Dのカフェです。ドラッグして見回すか、メニューをお使いください。',retry:'再試行',
   status: {
