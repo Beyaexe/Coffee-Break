@@ -1,0 +1,7 @@
+# Local-only development. Use the Turnstile official test credentials for local tests.
+TURNSTILE_SECRET_KEY=
+ALLOWED_ORIGINS=http://localhost:5173
+GUESTBOOK_WRITES=disabled
+ADMIN_ACCESS_AUD=
+ADMIN_EMAIL=
+ADMIN_DISPLAY_NAME=

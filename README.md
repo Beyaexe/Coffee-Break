@@ -95,7 +95,7 @@ Para testar pelo celular, conecte o computador e o aparelho à mesma rede privad
 Copie o arquivo `.env.example` para `.env.local` e preencha os valores da sua instalação. O arquivo local é ignorado pelo Git.
 
 - `VITE_RADIO_BASE` — URL HTTPS pública do seu bucket de mídia (ou servidor HTTP local durante desenvolvimento). Mantenha o catálogo em `src/components/Scene/playlist.json` com caminhos relativos e disponibilize os respectivos arquivos em `tracks/`, `covers/`, `sounds/ambience/` e `sounds/effects/`. A cena e o currículo funcionam mesmo sem mídia configurada.
-- `VITE_GUESTBOOK_API_URL` e `VITE_TURNSTILE_SITE_KEY` — reservadas para a futura integração do Guestbook.
+- `VITE_GUESTBOOK_API_URL` e `VITE_TURNSTILE_SITE_KEY` — URL HTTPS completa da API do Guestbook e site key pública do Turnstile. Consulte [a instalação do Worker](worker/README.md).
 
 Ao publicar na Vercel, configure os valores equivalentes nas variáveis de ambiente do projeto e execute um novo build. Todas as variáveis `VITE_` são públicas no código entregue ao navegador. Nunca coloque tokens de acesso, chaves R2 privadas ou o segredo Turnstile nesses campos. As credenciais privadas do futuro Worker devem ficar nos secrets do backend.
 

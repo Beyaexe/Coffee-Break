@@ -33,3 +33,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Worker folder
+.dev.vars
+worker/node_modules
+
+wrangler.local.jsonc

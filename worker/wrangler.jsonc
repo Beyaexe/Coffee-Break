@@ -1,0 +1,20 @@
+{
+  // Replace the name and D1 database ID with your own installation.
+  "name": "coffee-break-guestbook-api",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-20",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "coffee-break", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ],
+  "ratelimits": [
+    { "name": "READ_LIMIT", "namespace_id": "10001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "WRITE_LIMIT", "namespace_id": "10002", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "http://localhost:5173",
+    "GUESTBOOK_WRITES": "disabled"
+  }
+}
