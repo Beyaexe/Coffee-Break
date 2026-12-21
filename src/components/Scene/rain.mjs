@@ -118,9 +118,10 @@ function makeGlass(mask) {
 }
 
 function makeDrizzle(mobile) {
-  const count = mobile ? 84 : 168
+  const count = mobile ? 88 : 180
   const top = mobile ? 5.40 : 4.30
   const fallScale = (top - .06) / 4.24
+  const driftX = 1.12, driftZ = .43
   const random = randomSequence(19373)
   const origins = new Float32Array(count * 3)
   const shapes = new Float32Array(count * 3)
@@ -129,12 +130,12 @@ function makeDrizzle(mobile) {
   for (let i = 0; i < count; i++) {
     const edge = i % 4
     let x,z
-    if (edge===0) {x=lerp(-4.10,3.55,random()); z=lerp(2.77,3.40,random())}
-    else if (edge===1) {x=lerp(mobile?-4.52:-4.45,mobile?-4.08:-3.97,random()); z=lerp(-3.28,2.75,random())}
+    if (edge===0) {x=lerp(-4.45,3.20,random()); z=lerp(2.77,3.40,random())}
+    else if (edge===1) {const limit=-3.57-driftX*fallScale; x=lerp(limit-.48,limit,random()); z=lerp(-3.28,2.75,random())}
     else if (edge===2) {x=lerp(3.36,4.06,random()); z=lerp(-3.28,2.75,random())}
-    else {x=lerp(-4.10,3.55,random()); z=lerp(-4.02,mobile?-3.39:-3.34,random())}
+    else {const limit=-3.19-driftZ*fallScale; x=lerp(-4.45,3.20,random()); z=lerp(limit-.55,limit,random())}
     origins.set([x,z,random()],i*3)
-    shapes.set([lerp(.11,.23,random()),lerp(.012,.021,random()),lerp(.42,.78,random())*1.10/fallScale],i*3)
+    shapes.set([lerp(.11,.23,random()),lerp(.012,.021,random()),lerp(.42,.78,random())*1.10*1.15/fallScale],i*3)
   }
   const geometry = new T.InstancedBufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3))
@@ -142,19 +143,20 @@ function makeDrizzle(mobile) {
   geometry.setAttribute('originPhase',new T.InstancedBufferAttribute(origins,3))
   geometry.setAttribute('dropShape',new T.InstancedBufferAttribute(shapes,3))
   geometry.instanceCount=count
-  geometry.boundingSphere=new T.Sphere(new T.Vector3(0,top*.5,-.2),mobile?7.2:6.8)
-  const uniforms={time:{value:0},opacity:{value:0},top:{value:top},fallScale:{value:fallScale},tint:{value:new T.Color(0xc3d5e4)}}
+  geometry.boundingSphere=new T.Sphere(new T.Vector3(0,top*.5,-.2),mobile?8.2:7.4)
+  const uniforms={time:{value:0},opacity:{value:0},top:{value:top},fallScale:{value:fallScale},drift:{value:new T.Vector2(driftX,driftZ)},tint:{value:new T.Color(0xc3d5e4)}}
   const material=new T.ShaderMaterial({
     uniforms,transparent:true,depthTest:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     vertexShader:`
       attribute vec3 originPhase, dropShape;
       uniform float time,top,fallScale;
+      uniform vec2 drift;
       varying vec2 drop;
       varying float life;
       void main(){
         float cycle=fract(originPhase.z+time*dropShape.z);
-        vec3 p=vec3(originPhase.x+.42*cycle*fallScale,mix(top,.06,cycle),originPhase.y+.16*cycle*fallScale);
-        p+=position.y*dropShape.x*vec3(-.099,1.,-.038);
+        vec3 p=vec3(originPhase.x+drift.x*cycle*fallScale,mix(top,.06,cycle),originPhase.y+drift.y*cycle*fallScale);
+        p+=position.y*dropShape.x*vec3(-drift.x/4.24,1.,-drift.y/4.24);
         vec4 eye=modelViewMatrix*vec4(p,1.);
         eye.x+=position.x*dropShape.y;
         drop=position.xy;

@@ -11,8 +11,9 @@ type Family = {
   sounds: string[]
   min: number
   max: number
-  radio?: boolean
+  outdoor?: boolean
   recurring?: boolean
+  loop?: boolean
 }
 type EventState = { family: Family; deadline: number; remaining?: number; last: string }
 type Slot = {
@@ -41,28 +42,63 @@ const families: Family[] = [
   { id: 'espresso', sounds: ['espresso-01'], min: 180, max: 330 },
   { id: 'grinder', sounds: ['grinder-01'], min: 240, max: 420 },
   { id: 'blender', sounds: ['blender-01'], min: 180, max: 330 },
-  { id: 'gust', sounds: ['wind-gust-01'], min: 110, max: 190, radio: true },
+  { id: 'gust', sounds: ['wind-gust-01'], min: 110, max: 190, outdoor: true },
 ]
+// Final expansion published in the R2 bucket.
+const finalSoundsPublished = true
+const finalFamilies: Family[] = [
+  { id: 'computer', sounds: ['computer-01'], min: 100, max: 190, recurring: true },
+  { id: 'cash-register', sounds: ['cash-register-01'], min: 180, max: 330 },
+  { id: 'wood-drawer', sounds: ['wood-drawer-01'], min: 145, max: 260 },
+  { id: 'sink', sounds: ['sink-01'], min: 160, max: 290, recurring: true },
+  { id: 'book', sounds: ['book-01'], min: 110, max: 210, recurring: true },
+]
+const wildlife = [
+  { start: 0, end: 5, family: { id: 'nature', sounds: ['owl-01', 'owl-02'], min: 25, max: 45, outdoor: true } },
+  { start: 5, end: 18, family: { id: 'nature', sounds: ['bird-01', 'bird-02'], min: 25, max: 45, outdoor: true } },
+  { start: 18, end: 24, family: { id: 'nature', sounds: ['cicada-01'], min: 60, max: 100, outdoor: true, loop: true } },
+]
+function wildlifeFor(hour: number): Family {
+  return wildlife.find(period => hour >= period.start && hour < period.end)!.family
+}
+let effectiveHour = new Date().getHours()
+const periodListeners = new Set<(family: Family) => void>()
+export function setAmbienceHour(hour: number) {
+  const previous = wildlifeFor(effectiveHour)
+  effectiveHour = hour
+  const current = wildlifeFor(hour)
+  if (current !== previous) periodListeners.forEach(listener => listener(current))
+}
+
 const immediateFamilies = ['cup', 'spoon', 'page', 'steps']
+const intensiveFamilies = new Set(['espresso', 'grinder', 'blender', 'steam', 'sink'])
+const quietFamilies = new Set(['cup', 'spoon', 'page', 'steps', 'book', 'computer', 'writing'])
 const randomBetween = (min: number, max: number) => min + Math.random() * (max - min)
 const pick = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)]
-const delayFor = (family: Family) => randomBetween(family.min, family.max) * 1000 / (family.recurring ? 1.10 : 1)
+// Rates are multipliers over the per-family reference intervals.
+const recurringRate = 1.10 * 1.20
+const rareRate = 1.05
+const delayFor = (family: Family) =>
+  randomBetween(family.min, family.max) * 1000 / (family.outdoor ? 1 : family.recurring ? recurringRate : rareRate)
 const soundUrl = (folder: string, name: string) => `${audioBase}sounds/${folder}/${name}-soft.m4a`
 
 // One deadline timer and a small reusable native media pool. A recording
 // occupies a channel only while it plays; other families retain their deadlines.
 export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement, clock: HTMLAudioElement,
-  effects: HTMLAudioElement[]) {
+  effects: HTMLAudioElement[], extended = finalSoundsPublished) {
+  const climate = visitClimate()
   const beds = [
-    { media: weather, source: soundUrl('ambience', visitClimate()) },
-    { media: clock, source: soundUrl('ambience', 'wall-clock') },
+    { media: weather, source: soundUrl('ambience', climate), withRadio: climate === 'rain-window' },
+    { media: clock, source: soundUrl('ambience', 'wall-clock'), withRadio: false },
   ]
   const slots: Slot[] = effects.map(media => ({ media, current: null, name: null, primed: false, priming: false }))
-  const states: EventState[] = families.map(family => ({family, deadline: Infinity, last: ''}))
-  const gust = states.find(state => state.family.radio)!
+  const catalog = extended ? [...families, ...finalFamilies, wildlifeFor(effectiveHour)] : families
+  const states: EventState[] = catalog.map(family => ({family, deadline: Infinity, last: ''}))
+  const nature = states.find(state => state.family.id === 'nature')
   const steps = states.find(state => state.family.id === 'steps')!
   let stepFollowUp = Infinity
-  let started = false
+  let nextCafeStart = 0
+  let quietAt = Infinity
   const waiting = new Set<HTMLAudioElement>()
   const pending = new Map<HTMLAudioElement, number>()
   const radioPlaying = () => !music.paused && !music.ended && !music.error
@@ -104,18 +140,45 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     return slots.some(slot => slot.name === name)
   }
 
+  function linkedWalk(state: EventState) {
+    return state === steps && stepFollowUp <= state.deadline
+  }
+
+  function canStartCafe(state: EventState, cafe: EventState[]) {
+    if (state.family.outdoor) return true
+    const intense = intensiveFamilies.has(state.family.id)
+    const hasIntense = cafe.some(item => intensiveFamilies.has(item.family.id))
+    if (intense && hasIntense) return false
+    if (cafe.length < 2) return true
+    return cafe.length === 2 && !intense && !hasIntense
+  }
+
   function schedule() {
     window.clearTimeout(timer)
-    if (!playable() || slots.every(slot => slot.current)) return
+    if (!playable() || radioActive || slots.every(slot => slot.current)) return
+    const cafe = slots.flatMap(slot => slot.current && !slot.current.family.outdoor ? [slot.current] : [])
+    let gentle: EventState | undefined
+    // Only borrow one near-due, quiet family after an actual lull. Long
+    // gaps remain possible; there is no extra event or periodic watchdog.
+    if (!cafe.length && Number.isFinite(quietAt)) {
+      for (const state of states) {
+        if (!quietFamilies.has(state.family.id) || state.deadline > quietAt + 12_000) continue
+        if (!gentle || state.deadline < gentle.deadline) gentle = state
+      }
+    }
     let selected: EventState | undefined
     let nextDeadline = Infinity
+    let originalDeadline = Infinity
     for (const state of states) {
+      if (slots.some(slot => slot.current === state)) continue
+      if (state.family.sounds.every(recordingActive) || !canStartCafe(state, cafe)) continue
       const due = deadlineFor(state)
-      if (due >= nextDeadline || slots.some(slot => slot.current === state)) continue
-      if (radioActive && !state.family.radio) continue
-      if (state.family.sounds.every(recordingActive)) continue
+      const softened = state === gentle ? Math.min(due, quietAt) : due
+      const startAt = state.family.outdoor || linkedWalk(state) ? softened : Math.max(softened, nextCafeStart)
+      if (!Number.isFinite(startAt) || startAt > nextDeadline || (startAt === nextDeadline && due >= originalDeadline)) continue
       selected = state
-      nextDeadline = due
+      nextDeadline = startAt
+      originalDeadline = due
     }
     if (selected) {
       const state = selected
@@ -124,7 +187,7 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
   }
 
   function startEffect(state: EventState) {
-    if (!playable() || (radioActive && !state.family.radio)) return
+    if (!playable() || radioActive) return
     if (slots.some(slot => slot.current === state)) {
       schedule()
       return
@@ -139,7 +202,13 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     if (slot.priming) clearEffect(slot)
     slot.current = state
     const now = performance.now()
-    if (state === steps && stepFollowUp <= state.deadline) {
+    if (!state.family.outdoor) {
+      nextCafeStart = now + randomBetween(1500, 3000)
+      quietAt = now + randomBetween(28_000, 42_000)
+    }
+    if (state.family.loop) {
+      state.deadline = Infinity
+    } else if (state === steps && stepFollowUp <= state.deadline) {
       stepFollowUp = Infinity
       // An independent step due shortly after this entrance is covered by
       // the same walk; an independent deadline farther away is preserved.
@@ -153,8 +222,9 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     state.last = name
     slot.name = name
     const media = slot.media
+    media.loop = Boolean(state.family.loop)
     media.src = soundUrl('effects', name)
-    media.playbackRate = state.family.id === 'door' ? 1 : randomBetween(.96, 1.04)
+    media.playbackRate = state.family.id === 'door' || state === nature ? 1 : randomBetween(.96, 1.04)
     media.preservesPitch = false
     play(media)
     schedule()
@@ -165,6 +235,7 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     waiting.delete(slot.media)
     pending.delete(slot.media)
     slot.media.pause()
+    slot.media.loop = false
     slot.media.removeAttribute('src')
     slot.media.load()
     slot.current = null
@@ -176,7 +247,7 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     if (!state) return
     clearEffect(slot)
     const now = performance.now()
-    if (state.deadline <= now) state.deadline = now + delayFor(state.family)
+    if (state.family.loop || state.deadline <= now) state.deadline = now + delayFor(state.family)
     if (state === steps && Number.isFinite(stepFollowUp)) {
       stepFollowUp = Math.max(stepFollowUp, now + 350)
     }
@@ -195,20 +266,31 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
 
   function resume(state: EventState, now: number) {
     if (Number.isFinite(state.deadline)) return
-    state.deadline = now + (state.remaining ?? delayFor(state.family))
+    const delay = state.remaining ?? delayFor(state.family)
+    // On a fresh visit, stagger the first common deadlines across the
+    // interval instead of giving every family a full initial waiting time.
+    const first = state.family.recurring && state.remaining === undefined && !state.last
+    state.deadline = now + (state.family.loop ? 0 : first ? Math.max(18_000, delay * randomBetween(.35, .8)) : delay)
     state.remaining = undefined
   }
 
   function suspendCafe(now: number) {
-    for (const state of states) if (!state.family.radio) suspend(state, now)
+    for (const state of states) suspend(state, now)
     stepFollowUp = Infinity
   }
 
   function resumeCafe(now: number, prompt: boolean) {
-    for (const state of states) if (!state.family.radio) resume(state, now)
+    for (const state of states) resume(state, now)
     if (prompt) {
-      const first = pick(states.filter(state => immediateFamilies.includes(state.family.id)))
-      first.deadline = Math.min(first.deadline, now + randomBetween(4000, 8000))
+      nextCafeStart = now
+      quietAt = now + randomBetween(28_000, 42_000)
+      // Two gentle, independent opportunities after a pause or return.
+      // Preserve all other deadlines, including the rare events.
+      const candidates = states.filter(state => immediateFamilies.includes(state.family.id))
+      const first = pick(candidates)
+      const second = pick(candidates.filter(state => state !== first))
+      first.deadline = Math.min(first.deadline, now + randomBetween(3000, 6000))
+      second.deadline = Math.min(second.deadline, now + randomBetween(10_000, 16_000))
     }
   }
 
@@ -225,6 +307,19 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     active = false
   }
 
+  function syncBeds(fromGesture = false) {
+    for (const {media, source, withRadio} of beds) {
+      if (radioActive && !withRadio) {
+        waiting.delete(media)
+        pending.delete(media)
+        media.pause()
+        continue
+      }
+      if (media.getAttribute('src') !== source) media.src = source
+      play(media, fromGesture)
+    }
+  }
+
   function sync() {
     if (isMuted() || document.hidden) {
       if (active) pause()
@@ -237,13 +332,8 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     active = true
     const now = performance.now()
     radioActive = radioPlaying()
-    if (!radioActive) resumeCafe(now, !started)
-    resume(gust, now)
-    started = true
-    for (const {media,source} of beds) {
-      if (media.getAttribute('src') !== source) media.src = source
-      play(media)
-    }
+    if (!radioActive) resumeCafe(now, true)
+    syncBeds()
     schedule()
     if (navigator.userActivation?.isActive) slots.forEach(primeEffect)
   }
@@ -257,11 +347,12 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     if (playing) {
       suspendCafe(now)
       for (const slot of slots) {
-        if (slot.current && !slot.current.family.radio) clearEffect(slot)
+        if (slot.current) clearEffect(slot)
       }
     } else {
       resumeCafe(now, true)
     }
+    syncBeds()
     schedule()
   }
 
@@ -293,7 +384,7 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
     if (event instanceof KeyboardEvent && !['Enter', ' '].includes(event.key)) return
     // Retry pending native requests inside the trusted event itself. A
     // rejection from an earlier autoplay attempt may settle after this gesture.
-    for (const {media} of beds) play(media, true)
+    syncBeds(true)
     for (const slot of slots) {
       if (slot.current) play(slot.media, true)
       else primeEffect(slot)
@@ -312,10 +403,22 @@ export function mountAmbience(music: HTMLAudioElement, weather: HTMLAudioElement
   document.addEventListener('click', gesture, true)
   document.addEventListener('touchend', gesture, true)
   document.addEventListener('keydown', gesture, true)
+  function syncWildlife(family: Family) {
+    if (!nature || nature.family === family) return
+    for (const slot of slots) if (slot.current === nature) clearEffect(slot)
+    nature.family = family
+    nature.last = ''
+    nature.deadline = Infinity
+    nature.remaining = undefined
+    if (playable() && !radioActive) resume(nature, performance.now())
+    schedule()
+  }
+  if (nature) periodListeners.add(syncWildlife)
   const unsubscribe = onSoundChange(sync)
   sync()
   return () => {
     unsubscribe()
+    periodListeners.delete(syncWildlife)
     document.removeEventListener('visibilitychange', sync)
     document.removeEventListener('click', gesture, true)
     document.removeEventListener('touchend', gesture, true)

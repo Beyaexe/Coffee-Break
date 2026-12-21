@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Cafe } from './renderer.mjs'
+import { setAmbienceHour } from './ambience'
 
 
 function localHour(timestamp = Date.now()) {
@@ -22,6 +23,7 @@ export function usePeriod(cafe?: Cafe) {
         const current = (localHour(sample) + (inverted ? 12 : 0)) % 24
         cafe?.setHour(current)
         setHour(current)
+        setAmbienceHour(current)
         lastSample = sample
       }
       timer = window.setTimeout(sync, 10000 - Date.now() % 10000)
