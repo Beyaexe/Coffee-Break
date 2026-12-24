@@ -102,9 +102,9 @@ Para testar pelo celular, conecte o computador e o aparelho à mesma rede privad
 Copie o arquivo `.env.example` para `.env.local` e preencha os valores da sua instalação. O arquivo local é ignorado pelo Git.
 
 - `VITE_RADIO_BASE` — URL HTTPS pública do seu bucket de mídia (ou servidor HTTP local durante desenvolvimento). Mantenha o catálogo em `src/components/Scene/playlist.json` com caminhos relativos e disponibilize os respectivos arquivos em `tracks/`, `covers/`, `sounds/ambience/` e `sounds/effects/`. A cena e o currículo funcionam mesmo sem mídia configurada.
-- `VITE_GUESTBOOK_API_URL` e `VITE_TURNSTILE_SITE_KEY` — URL HTTPS completa da API do Guestbook e site key pública do Turnstile. Consulte [a instalação do Worker](worker/README.md).
+- `VITE_GUESTBOOK_API_URL` e `VITE_TURNSTILE_SITE_KEY` — URL HTTPS completa do Worker compartilhado pelo Guestbook e pela recompensa, e site key pública do Turnstile. Consulte [a instalação do Worker](worker/README.md).
 
-Ao publicar na Vercel, configure os valores equivalentes nas variáveis de ambiente do projeto e execute um novo build. Todas as variáveis `VITE_` são públicas no código entregue ao navegador. Nunca coloque tokens de acesso, chaves R2 privadas ou o segredo Turnstile nesses campos. As credenciais privadas do futuro Worker devem ficar nos secrets do backend.
+Ao publicar na Vercel, configure os valores equivalentes nas variáveis de ambiente do projeto e execute um novo build. Todas as variáveis `VITE_` são públicas no código entregue ao navegador. Nunca coloque tokens de acesso, chaves R2 privadas ou o segredo Turnstile nesses campos. As credenciais privadas ficam nos secrets do Worker.
 
 Para uso público em produção, prefira um domínio de mídia próprio no Cloudflare, com cache e proteção contra abuso; mantenha apenas objetos destinados à leitura pública no bucket. O endereço público de mídia é acessível ao navegador e não deve servir como credencial.
 
@@ -115,6 +115,20 @@ O projeto usa React, TypeScript, Three.js e Vite. O React cuida do currículo e 
 A cena foi modelada no Blender. O aplicativo escolhe um dos três modelos otimizados da v029 em [public/models](public/models) para desktop, celular ou recuperação gráfica. O rádio da v028 é compartilhado entre os perfis. A iluminação, os feixes e as animações ganham vida no navegador.
 
 A rádio usa o player de áudio do navegador. As músicas e capas vêm do Cloudflare R2 conforme você explora a fila. O [catálogo](src/components/Scene/playlist.json) acompanha o aplicativo e a reprodução continua independente da câmera.
+
+### Descobertas e recompensa
+
+*Little Things About Me* reúne três histórias escondidas, cada uma com seu próprio diálogo em português, inglês e japonês. Objetos do mesmo tema compartilham uma categoria. O contador aparece após a primeira descoberta, pode ser recolhido e salva o estado no navegador. A recompensa abre ao fechar a última história e pode ser reaberta pelo contador.
+
+O Guestbook e a recompensa usam o mesmo Cloudflare Worker, D1 e widget Turnstile, com ações de verificação separadas. O Worker registra as descobertas por identificador anônimo do navegador, valida o formato dos campos e o Turnstile e aceita um resgate por identificador. Há limites por rota e um teto diário para a recompensa. A API pública retorna apenas o estado do resgate. O e-mail e o pedido ficam em uma fila acessível por uma rota privada e autenticada.
+
+O mesmo acionador horário do Apps Script consulta as pendências de moderação e os pedidos. O Guestbook recebe um resumo, enquanto cada resgate gera um e-mail privado. Após a confirmação de entrega, o Worker remove o contato e o texto da tabela ativa do D1 e conserva o registro do resgate para evitar repetição. Veja [as rotas e a configuração do Worker](worker/README.md) e [a integração com o Apps Script](worker/integrations/google-apps-script/README.md).
+
+### Animações e chuva
+
+`animation.ts` mantém o tempo ativo da cena, separado das transições de câmera e da cadência de apresentação. `motion.ts` coordena os quadros e limita a frequência no mobile. O renderizador usa a cena completa durante interação e reaproveita o fundo e sua profundidade em repouso. Medir esses dois caminhos separadamente ajuda a distinguir custo de renderização de irregularidade na entrega dos quadros.
+
+A chuva tem duas camadas em `rain.mjs`. O vidro usa uma máscara procedural, e o chuvisco exterior usa quadriláteros instanciados que caem pelo shader a partir do tempo ativo. A profundidade da cena ou do cache mantém o chuvisco atrás dos objetos opacos. A largura das gotas é calibrada por perfil, com maior reforço no mobile.
 
 <details>
 <summary>Onde encontrar cada parte do projeto</summary>
@@ -130,7 +144,10 @@ Os arquivos ficam em [src/components/Scene](src/components/Scene).
 | discovery.mjs | Destaques e marcas de visita |
 | renderer.mjs, rig.json e coffee.mjs | Renderização, luzes, materiais e organização das malhas |
 | Period.tsx, usePeriod.ts e windowLight.mjs | Horário local, sol, lua, nuvens e sombras por direção |
-| motion.ts, backdrop.mjs, foliage.mjs, sakura.mjs e petals.mjs | Movimento, reaproveitamento do fundo, brisa e pétalas |
+| animation.ts, motion.ts e backdrop.mjs | Tempo ativo, cadência de apresentação e reaproveitamento do fundo |
+| rain.mjs, foliage.mjs, sakura.mjs e petals.mjs | Chuva, brisa e pétalas |
+| LittleThings.tsx, littleThingsContent.ts e storyDiscovery.ts | Histórias pessoais, traduções e progresso local |
+| DiscoveryCounter.tsx, Reward.tsx e rewardApi.ts | Contador, resgate e integração com o Worker |
 | AudioManager.tsx, channels.ts, sound.ts e Mute.tsx | Áudio persistente e silêncio geral |
 | NativeRadio.tsx, radioQueue.ts e radio3d.mjs | Player, fila, visor e notas musicais |
 

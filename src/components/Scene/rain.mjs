@@ -156,9 +156,11 @@ function makeGlass(mask) {
 }
 
 function makeDrizzle(mobile) {
-  const count = mobile ? 88 : 180
+  const count = mobile ? 100 : 188
   const top = mobile ? 5.4 : 4.3
   const fallScale = (top - 0.06) / 4.24
+  const widthScale = mobile ? 1.85 : 1.4
+  const speedScale = 1.1 * 1.15 * 1.21 * 0.92
   const driftX = 1.12,
     driftZ = 0.43
   const random = randomSequence(19373)
@@ -192,8 +194,8 @@ function makeDrizzle(mobile) {
     shapes.set(
       [
         lerp(0.11, 0.23, random()),
-        lerp(0.012, 0.021, random()),
-        (lerp(0.42, 0.78, random()) * 1.1 * 1.15) / fallScale,
+        lerp(0.012, 0.021, random()) * widthScale,
+        (lerp(0.42, 0.78, random()) * speedScale) / fallScale,
       ],
       i * 3,
     )
@@ -216,7 +218,7 @@ function makeDrizzle(mobile) {
     top: { value: top },
     fallScale: { value: fallScale },
     drift: { value: new T.Vector2(driftX, driftZ) },
-    tint: { value: new T.Color(0xc3d5e4) },
+    tint: { value: new T.Color(0xafdcff) },
   }
   const material = new T.ShaderMaterial({
     uniforms,
@@ -251,9 +253,9 @@ function makeDrizzle(mobile) {
       varying vec2 drop;
       varying float life;
       void main(){
-        float core=1.-smoothstep(.07,.5,abs(drop.x));
+        float core=1.-smoothstep(.13,.5,abs(drop.x));
         float ends=smoothstep(0.,.15,drop.y)*(1.-smoothstep(.68,1.,drop.y));
-        gl_FragColor=vec4(tint,opacity*life*core*ends*.34);
+        gl_FragColor=vec4(tint,opacity*life*core*ends*.43);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -277,8 +279,8 @@ export function installRain(scene, mobile) {
   scene.add(...meshes)
   const dayGlass = new T.Color(0xd9e4ef),
     nightGlass = new T.Color(0xb0c5df)
-  const dayRain = new T.Color(0xc3d5e4),
-    nightRain = new T.Color(0x97b0ca)
+  const dayRain = new T.Color(0xafdcff),
+    nightRain = new T.Color(0x9dc9f5)
   let target = 1,
     from = 1,
     start = 0,
