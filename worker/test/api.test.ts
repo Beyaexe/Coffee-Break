@@ -63,6 +63,7 @@ beforeEach(() => {
     '0002_guestbook_security.sql',
     '0003_guestbook_name_color.sql',
     '0004_guestbook_notification_events.sql',
+    '0005_special_reward.sql',
   ])
     db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'))
 
@@ -87,7 +88,7 @@ beforeEach(() => {
     return Response.json({
       success: token !== 'invalid',
       hostname: token === 'wrong-host' ? 'attacker.example' : 'portfolio.example.com',
-      action: token === 'wrong-action' ? 'login' : 'guestbook_submit',
+      action: token === 'wrong-action' ? 'login' : token?.startsWith('reward-') ? 'reward_submit' : 'guestbook_submit',
     })
   }) as typeof fetch
 })
@@ -524,4 +525,83 @@ test('notification cursor includes new roots and replies once and excludes moder
     pendingCount: 0,
     nextCursor: 5,
   })
+})
+
+const rewardToken = 'c'.repeat(64)
+const rewardBrowser = () => crypto.randomUUID()
+const claim = (browserId: string, overrides: object = {}) => ({ browserId, email: 'visitor@example.com', body: 'A small favor.', token: 'reward-' + crypto.randomUUID(), ...overrides })
+async function unlock(browserId: string) {
+  for (const category of ['Anime', 'Gaming', 'Cinema']) {
+    expect((await request('/reward/progress', 'POST', { browserId, category })).status).toBe(200)
+  }
+}
+function privateReward(path: string, token?: string, payload?: object, origin?: string) {
+  const headers = new Headers()
+  if (token) headers.set('Authorization', 'Bearer ' + token)
+  if (origin) headers.set('Origin', origin)
+  if (payload) headers.set('Content-Type', 'application/json')
+  return worker.fetch(new Request(SERVICE + '/internal/rewards/' + path, {
+    method: payload ? 'POST' : 'GET', headers, body: payload ? JSON.stringify(payload) : undefined,
+  }), env, anonymous)
+}
+
+test('reward requires distinct discoveries, a valid email, correct CAPTCHA, and one claim per browser', async () => {
+  const browserId = rewardBrowser()
+  const data = claim(browserId)
+  expect((await request('/reward/redeem', 'POST', data)).status).toBe(503)
+  env.REWARD_NOTIFICATION_TOKEN = rewardToken
+  expect((await request('/reward/redeem', 'POST', data)).status).toBe(403)
+  const preflight = await request('/reward/redeem', 'OPTIONS')
+  expect(preflight.status).toBe(204)
+  expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN)
+  expect((await request('/reward/progress', 'POST', { browserId, category: 'Reward' })).status).toBe(400)
+  expect((await request('/reward/progress', 'POST', { browserId, category: 'Anime' }, anonymous, 'https://evil.example')).status).toBe(403)
+  for (let i = 0; i < 3; i++) await request('/reward/progress', 'POST', { browserId, category: 'Anime' })
+  expect((await request('/reward/redeem', 'POST', data)).status).toBe(403)
+  await unlock(browserId)
+  expect(await (await request('/reward/progress', 'POST', { browserId })).json()).toEqual({ eligible: true, redeemed: false })
+  expect((await request('/reward/redeem', 'POST', { ...data, email: 'not-an-email' })).status).toBe(400)
+  expect((await request('/reward/redeem', 'POST', { ...data, body: 'x'.repeat(1501) })).status).toBe(400)
+  expect((await request('/reward/redeem', 'POST', { ...data, token: 'wrong-action' })).status).toBe(403)
+  expect((await request('/reward/redeem', 'POST', { ...data, token: 'invalid' })).status).toBe(403)
+  const two = await Promise.all([request('/reward/redeem', 'POST', data), request('/reward/redeem', 'POST', data)])
+  expect(two.map((r) => r.status)).toEqual([202, 202])
+  expect((await request('/reward/redeem', 'POST', claim(browserId, { body: 'another favor' }))).status).toBe(202)
+  expect(db.query('SELECT count(*) AS n FROM reward_claims').get()).toEqual({ n: 1 })
+  expect(await (await request('/reward/progress', 'POST', { browserId })).json()).toEqual({ eligible: true, redeemed: true })
+  const other = rewardBrowser()
+  await unlock(other)
+  expect((await request('/reward/redeem', 'POST', claim(other, { token: data.token }))).status).toBe(403)
+  db.query('UPDATE reward_daily SET count=25').run()
+  expect((await request('/reward/redeem', 'POST', claim(other))).status).toBe(429)
+  expect(db.query('SELECT count(*) AS n FROM reward_claims').get()).toEqual({ n: 1 })
+})
+
+test('reward content is accessible only with its private token, acknowledgement erases PII and preserves redemption', async () => {
+  const browserId = rewardBrowser()
+  expect((await privateReward('pending', rewardToken)).status).toBe(404)
+  env.REWARD_NOTIFICATION_TOKEN = rewardToken
+  env.GUESTBOOK_NOTIFICATION_TOKEN = notificationToken
+  await unlock(browserId)
+  expect((await request('/reward/redeem', 'POST', claim(browserId))).status).toBe(202)
+  expect((await privateReward('pending')).status).toBe(401)
+  expect((await privateReward('pending', notificationToken)).status).toBe(401)
+  expect((await privateReward('pending', rewardToken, undefined, ORIGIN)).status).toBe(403)
+  expect((await notificationRequest('0', rewardToken)).status).toBe(401)
+  expect((await request('/reward/progress', 'GET')).status).toBe(405)
+  expect(await publicRows()).toEqual([])
+  const response = await privateReward('pending', rewardToken)
+  expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
+  expect(response.headers.get('Cache-Control')).toBe('no-store')
+  const queue = await response.json()
+  expect(queue.requests).toHaveLength(1)
+  expect(queue.requests[0].email).toBe('visitor@example.com')
+  expect(queue.requests[0].body).toBe('A small favor.')
+  expect(Object.keys(queue.requests[0]).sort()).toEqual(['body', 'created_at', 'email', 'id'])
+  expect((await privateReward('ack', notificationToken, { id: queue.requests[0].id })).status).toBe(401)
+  expect((await privateReward('ack', rewardToken, { id: queue.requests[0].id })).status).toBe(200)
+  expect((await privateReward('ack', rewardToken, { id: queue.requests[0].id })).status).toBe(200)
+  expect(await (await privateReward('pending', rewardToken)).json()).toEqual({ requests: [] })
+  expect(db.query('SELECT email, body FROM reward_claims').get()).toEqual({ email: null, body: null })
+  expect(await (await request('/reward/progress', 'POST', { browserId })).json()).toEqual({ eligible: true, redeemed: true })
 })

@@ -12,6 +12,12 @@ export const names = [
   'Guestbook',
 ]
 
+export const hiddenStories = {
+  Anime: ['Pennant', 'StrawHat'],
+  Gaming: ['Skyrim_Library', 'Gamepad'],
+  Cinema: ['ForestSpirit'],
+}
+
 export function prepare(root) {
   const sets = new Map(),
     lod = [],
@@ -50,6 +56,7 @@ export function prepare(root) {
       return
     }
     if (
+      Object.values(hiddenStories).some((parts) => parts.includes(o.name)) ||
       o.parent === root ||
       targets.includes(o.parent) ||
       [

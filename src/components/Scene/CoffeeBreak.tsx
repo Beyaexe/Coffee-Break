@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react'
 import type { Cafe } from './renderer.mjs'
 import Panel from './Panel'
 import Resume from './Resume'
+import LittleThings from './LittleThings'
+import { getStory } from './littleThingsContent'
 import { copy, ids, type Locale } from './profile'
 
 const index = 'DailySpecials'
@@ -27,6 +29,7 @@ export default function CoffeeBreak({
   const t = copy[locale]
   const menu = section === index
   const page = section
+  const story = getStory(page, locale)
   const close = () => go(null)
 
   return (
@@ -57,7 +60,7 @@ export default function CoffeeBreak({
       </div>
       <Panel
         page={page}
-        title={menu ? 'Coffee Break' : t.labels[ids.findIndex((id) => id === page)]}
+        title={menu ? 'Coffee Break' : story?.title ?? t.labels[ids.findIndex((id) => id === page)]}
         locale={locale}
         change={change}
         close={close}
@@ -88,6 +91,8 @@ export default function CoffeeBreak({
               </button>
             </footer>
           </>
+        ) : story ? (
+          <LittleThings story={story} locale={locale} />
         ) : page === 'Guestbook' ? (
           <Suspense fallback={<p role="status">{t.guestbookLoading}</p>}>
             <Guestbook locale={locale} />

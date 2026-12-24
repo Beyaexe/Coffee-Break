@@ -24,6 +24,14 @@ function notificationConfig() {
 }
 
 function checkGuestbookNotifications() {
+  try {
+    checkModerationNotifications()
+  } finally {
+    checkRewardNotifications()
+  }
+}
+
+function checkModerationNotifications() {
   const lock = LockService.getScriptLock()
   if (!lock.tryLock(1000)) return
 
@@ -94,5 +102,68 @@ function installHourlyNotifications() {
 
   for (const trigger of triggers) {
     if (trigger.getUniqueId() !== created.getUniqueId()) ScriptApp.deleteTrigger(trigger)
+  }
+}
+
+// Same private Apps Script project and hourly trigger, with a separate reward capability.
+function checkRewardNotifications() {
+  const properties = PropertiesService.getScriptProperties()
+  const rewardToken = properties.getProperty('REWARD_NOTIFICATION_TOKEN') || ''
+  if (!rewardToken) return
+  if (!/^[0-9a-f]{64}$/.test(rewardToken)) throw new Error('Configure REWARD_NOTIFICATION_TOKEN.')
+
+  const lock = LockService.getScriptLock()
+  if (!lock.tryLock(1000)) return
+  try {
+    const { apiUrl, email } = notificationConfig()
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    function fetchReward(path, payload) {
+      const options = {
+        method: payload ? 'post' : 'get',
+        headers: { Authorization: 'Bearer ' + rewardToken, Accept: 'application/json' },
+        followRedirects: false,
+        muteHttpExceptions: true,
+      }
+      if (payload) {
+        options.contentType = 'application/json'
+        options.payload = JSON.stringify(payload)
+      }
+      const response = UrlFetchApp.fetch(apiUrl + '/internal/rewards/' + path, options)
+      if (response.getResponseCode() !== 200)
+        throw new Error('Reward notification request failed (HTTP ' + response.getResponseCode() + ').')
+      return JSON.parse(response.getContentText())
+    }
+    function acknowledge(id) {
+      if (!uuid.test(id)) throw new Error('Invalid reward receipt.')
+      if (fetchReward('ack', { id }).status !== 'delivered') throw new Error('Invalid reward acknowledgement.')
+      properties.deleteProperty('REWARD_DELIVERED_ID')
+    }
+
+    // If an email was sent but the acknowledgement failed, retry only the acknowledgement.
+    const previous = properties.getProperty('REWARD_DELIVERED_ID')
+    if (previous) acknowledge(previous)
+
+    const result = fetchReward('pending')
+    if (!Array.isArray(result.requests) || result.requests.length > 10) throw new Error('Invalid reward queue.')
+    for (const item of result.requests) {
+      if (!item || typeof item.id !== 'string' || !uuid.test(item.id) ||
+          typeof item.email !== 'string' || typeof item.body !== 'string' ||
+          typeof item.created_at !== 'string') throw new Error('Invalid reward request.')
+      if (MailApp.getRemainingDailyQuota() < 1) throw new Error('Google email quota exhausted. Rewards will be retried.')
+      MailApp.sendEmail({
+        to: email,
+        subject: 'Coffee Break — A Favor from the House',
+        body: 'Um visitante resgatou o brinde da casa.\n\n' +
+          'E-mail informado: ' + item.email + '\n' +
+          'Pedido:\n' + item.body + '\n\n' +
+          'Recebido em: ' + item.created_at + '\n' +
+          'Referência: ' + item.id,
+        name: 'Coffee Break',
+      })
+      properties.setProperty('REWARD_DELIVERED_ID', item.id)
+      acknowledge(item.id)
+    }
+  } finally {
+    lock.releaseLock()
   }
 }

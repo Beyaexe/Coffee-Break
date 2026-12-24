@@ -63,3 +63,16 @@ O rate limit de leitura é 60 chamadas por minuto e de escrita 6 tentativas por 
 As notificações opcionais de moderação utilizam Gmail e Google Apps Script. A migração 0004 registra uma sequência estável para cada nova pendência. A rota GET /internal/notifications/pending?after=0 exige o secret GUESTBOOK_NOTIFICATION_TOKEN e retorna apenas pendingCount e nextCursor. O acionador do Google faz uma consulta por hora. Veja [configuração do Apps Script](integrations/google-apps-script/README.md). O painel funciona independentemente da integração. A interface React carrega o mural sob demanda.
 
 A migração 0003 adiciona a cor opcional do nome. O POST aceita nameColor (inteiro de 0 a 7, padrão 0); as consultas públicas e de moderação retornam name_color. Execute as migrações antes de publicar o Worker e o frontend.
+
+## Recompensa privada — Little Things About Me
+
+A migração 0005 adiciona progresso anônimo e uma fila de resgates, separada das mensagens públicas. O mesmo Worker, D1, Turnstile e Apps Script são utilizados. A chave `REWARD_NOTIFICATION_TOKEN` deve ser configurada apenas no secret do Worker e nas propriedades privadas do Apps Script. Sem ela, o endpoint de resgate permanece indisponível. A chave do Guestbook continua restrita ao resumo de moderação.
+
+| Método | Rota | Dados |
+|---|---|---|
+| POST | `/reward/progress` | `{browserId, category?}`; registra uma descoberta ou consulta elegibilidade/resgate sem dados pessoais |
+| POST | `/reward/redeem` | `{browserId, email, body, token}`; exige três categorias, action `reward_submit` e retorna 202 |
+| GET | `/internal/rewards/pending` | Até dez pedidos privados pendentes, autenticados pela chave da recompensa |
+| POST | `/internal/rewards/ack` | `{id}`; confirmação idempotente, remove contato e conteúdo da tabela ativa |
+
+A recompensa tem limite de 25 resgates por dia UTC, rate limiting específico por rota e proteção transacional contra reutilização de token e resgate repetido. Os pedidos não têm acesso público. O e-mail é validado sintaticamente e o texto tem até 1.500 grafemas e 16.000 bytes. Consulte a [atualização do Apps Script](integrations/google-apps-script/README.md#little-things-about-me--um-brinde-da-casa) para ativação e operação.

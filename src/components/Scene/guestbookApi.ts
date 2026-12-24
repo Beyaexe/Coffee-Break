@@ -78,7 +78,7 @@ function isMessage(value: unknown): value is Message {
   )
 }
 
-async function request(path: string, options: RequestInit): Promise<unknown> {
+export async function request(path: string, options: RequestInit): Promise<unknown> {
   if (!guestbookApi) throw new GuestbookError('unavailable', 503)
 
   const response = await fetch(guestbookApi + path, {

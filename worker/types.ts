@@ -8,6 +8,7 @@ export interface Env {
   ADMIN_EMAIL?: string
   ADMIN_DISPLAY_NAME?: string
   GUESTBOOK_NOTIFICATION_TOKEN?: string
+  REWARD_NOTIFICATION_TOKEN?: string
   GUESTBOOK_WRITES?: string
 }
 

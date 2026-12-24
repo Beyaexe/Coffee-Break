@@ -1,5 +1,5 @@
 import Mute from './Mute'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { copy, locales, type Locale } from './profile'
 import './panel.css'
 
@@ -18,6 +18,7 @@ export default function Panel({
   close: () => void
   children: ReactNode
 }) {
+  const titleId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const t = copy[locale]
@@ -46,15 +47,19 @@ export default function Panel({
     <dialog
       ref={dialog}
       className={
-        page === 'Projects'
+        page === 'Reward'
+          ? 'reader reward-reader'
+          : page === 'Projects'
           ? 'reader projects-reader'
           : page === 'Guestbook'
             ? 'reader guestbook-reader'
             : page && page !== 'DailySpecials'
-              ? 'reader'
+              ? ['Anime', 'Gaming', 'Cinema'].includes(page)
+                ? `reader little-things-reader ${page.toLowerCase()}-reader`
+                : 'reader'
               : ''
       }
-      aria-labelledby="panel-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault()
         close()
@@ -65,7 +70,7 @@ export default function Panel({
     >
       <div className="card">
         <header>
-          <h1 ref={heading} tabIndex={-1} id="panel-title">
+          <h1 ref={heading} tabIndex={-1} id={titleId}>
             {title}
           </h1>
           <select
@@ -90,7 +95,7 @@ export default function Panel({
             className="reading-area"
             tabIndex={0}
             role="region"
-            aria-labelledby="panel-title"
+            aria-labelledby={titleId}
           >
             {children}
           </div>

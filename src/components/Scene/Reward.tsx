@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { rewardRequestLimit, validRewardEmail } from '../../../shared/reward'
+import { GuestbookError, turnstileSiteKey } from './guestbookApi'
+import { loadTurnstile } from './turnstile'
+import { redeemReward, synchronizeReward } from './rewardApi'
+import type { Discoveries } from './storyDiscovery'
+import Panel from './Panel'
+import type { Locale } from './profile'
+import './discoveries.css'
+
+const rewardCopy = {
+  'pt-BR': { title: 'Um brinde da casa', eyebrow: 'COFFEE BREAK · RECOMPENSA ESPECIAL', completed: '4/4 descobertas concluídas', quote: 'A curiosidade merece um pequeno retorno.', body: 'Você descobriu todas as histórias escondidas. Agora é a sua vez. Se quiser, me pergunte algo, compartilhe uma ideia ou faça um pequeno pedido. Vou ver o que posso fazer.', email: 'Seu e-mail', request: 'Seu pedido', placeholder: 'O que você tem em mente?', redeem: 'Resgatar seu brinde', footer: 'Um pedido. Sem prazo de validade. Sem promessas, apenas possibilidades.', checking: 'Verificando sua descoberta…', verification: 'Verificando o envio…', privacy: 'Seu e-mail e pedido serão enviados em privado ao responsável pelo Coffee Break.', sending: 'Enviando…', retry: 'Tentar novamente', failure: 'Não foi possível enviar agora. Tente novamente em instantes.', limit: 'O limite de pedidos foi atingido. Tente mais tarde.', received: 'Seu pedido foi recebido!', thanks: 'Obrigado por explorar a cafeteria. Seu brinde já está resgatado.' },
+  en: { title: 'A Favor from the House', eyebrow: 'COFFEE BREAK · SPECIAL REWARD', completed: '4/4 discoveries completed', quote: 'Curiosity deserves a little something in return.', body: 'You’ve discovered all the hidden stories. Now it’s your turn. If you want, ask me something, share an idea, or make a little request. I’ll see what I can do.', email: 'Your email', request: 'Your request', placeholder: 'What’s on your mind?', redeem: 'Redeem your favor', footer: 'One request. No expiration. No promises, just possibilities.', checking: 'Checking your discoveries…', verification: 'Verifying the submission…', privacy: 'Your email and request will be sent privately to the owner of Coffee Break.', sending: 'Sending…', retry: 'Try again', failure: 'Could not send right now. Please try again shortly.', limit: 'The request limit has been reached. Try again later.', received: 'Your request was received!', thanks: 'Thank you for exploring the café. Your reward has been redeemed.' },
+  ja: { title: 'お店からの小さな贈り物', eyebrow: 'COFFEE BREAK · 特別な特典', completed: '4/4の発見を完了しました', quote: '好奇心には、小さなお返しを。', body: '隠された物語をすべて見つけました。今度はあなたの番です。質問やアイデア、小さなお願いがあれば聞かせてください。何ができるか考えてみます。', email: 'メールアドレス', request: 'お願い', placeholder: '何を考えていますか？', redeem: '特典を受け取る', footer: 'お願いは一つ。期限なし。約束ではなく、可能性を。', checking: '発見を確認しています…', verification: '送信を確認しています…', privacy: 'メールアドレスとお願いはカフェのオーナーに非公開で送信されます。', sending: '送信中…', retry: '再試行', failure: '送信できませんでした。しばらくしてから再試行してください。', limit: '受付上限に達しました。時間をおいて再試行してください。', received: 'お願いを受け付けました！', thanks: 'カフェを探索してくれてありがとうございます。特典は受け取り済みです。' },
+}
+
+export default function Reward({ locale, change, close, progress, onRedeemed }: {
+  locale: Locale
+  change: (locale: Locale) => void
+  close: () => void
+  progress: Discoveries
+  onRedeemed: () => void
+}) {
+  const t = rewardCopy[locale]
+  const { browserId, found, redeemed } = progress
+  const [email, setEmail] = useState('')
+  const [body, setBody] = useState('')
+  const [validEmail, setValidEmail] = useState(false)
+  const [eligible, setEligible] = useState(false)
+  const [token, setToken] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [verificationError, setVerificationError] = useState(false)
+  const [failure, setFailure] = useState<'failure' | 'limit'>()
+  const [sending, setSending] = useState(false)
+  const host = useRef<HTMLDivElement>(null)
+  const pending = useRef<AbortController | null>(null)
+  const emailValid = validEmail && validRewardEmail(email.trim())
+  const bodyValid = Boolean(body.trim())
+
+  useEffect(() => {
+    if (redeemed) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort('timeout'), 15000)
+    void synchronizeReward(browserId, found, controller.signal).then((status) => {
+      if (controller.signal.aborted) return
+      if (status.redeemed) onRedeemed()
+      else if (status.eligible) setEligible(true)
+      else setFailure('failure')
+    }).catch(() => {
+      if (!controller.signal.aborted || controller.signal.reason === 'timeout') setFailure('failure')
+    }).finally(() => window.clearTimeout(timer))
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  }, [browserId, found, redeemed, onRedeemed, attempt])
+
+  useEffect(() => {
+    if (!eligible || redeemed || !host.current) return
+    const element = host.current
+    let active = true
+    let remove: (() => void) | undefined
+    const failed = () => { if (active) { setToken(''); setVerificationError(true) } }
+    const timer = window.setTimeout(failed, 30000)
+    void loadTurnstile().then((api) => {
+      if (!active) return
+      const id = api.render(element, {
+        sitekey: turnstileSiteKey,
+        action: 'reward_submit',
+        theme: 'dark',
+        size: element.clientWidth >= 302 ? 'normal' : 'compact',
+        appearance: 'interaction-only',
+        'response-field': false,
+        callback(value) {
+          if (active) { window.clearTimeout(timer); setToken(value); setVerificationError(false) }
+        },
+        'error-callback': failed,
+        'expired-callback': () => { if (active) setToken('') },
+        'timeout-callback': failed,
+      })
+      remove = () => api.remove(id)
+    }).catch(failed)
+    return () => { active = false; window.clearTimeout(timer); remove?.() }
+  }, [eligible, redeemed, attempt])
+
+  useEffect(() => () => pending.current?.abort(), [])
+
+  function retry() {
+    setToken('')
+    setVerificationError(false)
+    setFailure(undefined)
+    setAttempt((value) => value + 1)
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending.current || redeemed || !eligible || !emailValid || !bodyValid || !token) return
+    const controller = new AbortController()
+    pending.current = controller
+    setSending(true)
+    setFailure(undefined)
+    const timeout = window.setTimeout(() => controller.abort('timeout'), 15000)
+    try {
+      await redeemReward(browserId, email.trim(), body.trim(), token, controller.signal)
+      if (!controller.signal.aborted) onRedeemed()
+    } catch (error) {
+      if (controller.signal.aborted && controller.signal.reason !== 'timeout') return
+      retry()
+      setFailure(error instanceof GuestbookError && error.status === 429 ? 'limit' : 'failure')
+    } finally {
+      window.clearTimeout(timeout)
+      pending.current = null
+      if (!controller.signal.aborted || controller.signal.reason === 'timeout') setSending(false)
+    }
+  }
+  return <Panel page="Reward" title={t.title} locale={locale} change={change} close={close}>
+    <article className="reward-content">
+      <div className="reward-seal" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M11 17h26v7H11zM14 24h20v15H14zM24 17v22m0-22c-3-12-14-9-10-3 2 3 5 3 10 3Zm0 0c3-12 14-9 10-3-2 3-5 3-10 3ZM8 7l3 4m29-4-3 4M24 3v4"/></svg></div>
+      <div className="reward-eyebrow">{t.eyebrow}</div>
+      <div className="reward-completed"><span aria-hidden="true">✓</span> {t.completed}</div>
+      <p className="reward-quote">{t.quote}</p>
+      <p>{t.body}</p>
+      {redeemed ? (
+        <div className="reward-received" role="status">
+          <h2>{t.received}</h2><p>{t.thanks}</p>
+        </div>
+      ) : (
+        <form className="reward-form" onSubmit={submit}>
+          <label>{t.email}<input type="email" autoComplete="email" required maxLength={254}
+            aria-invalid={email.length > 0 && !emailValid} value={email} disabled={sending}
+            onChange={(event) => { setEmail(event.target.value); setValidEmail(event.target.validity.valid) }}
+            placeholder="you@example.com" /></label>
+          <label>{t.request}<textarea required rows={4} maxLength={rewardRequestLimit} value={body}
+            disabled={sending} onChange={(event) => setBody(event.target.value)} placeholder={t.placeholder} /></label>
+          <small className="reward-privacy">{t.privacy}</small>
+          {eligible && <div className="reward-verification" ref={host} />}
+          {!failure && !verificationError && !sending && (!eligible || !token) && (
+            <p className="reward-preview" role="status">{eligible ? t.verification : t.checking}</p>
+          )}
+          {(failure || verificationError) && <div className="reward-error" role="alert">
+            <p>{t[failure ?? 'failure']}</p>
+            <button type="button" onClick={retry} disabled={sending}>{t.retry}</button>
+          </div>}
+          <button className="reward-redeem" type="submit" disabled={sending || !eligible || !token || !emailValid || !bodyValid}>
+            {sending ? t.sending : t.redeem} <span aria-hidden="true">↗</span>
+          </button>
+        </form>
+      )}
+      <p className="reward-footer">{t.footer}</p>
+    </article>
+  </Panel>
+}

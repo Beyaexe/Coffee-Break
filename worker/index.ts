@@ -1,5 +1,6 @@
 import { admin } from './controllers/admin'
 import { notifications } from './controllers/notifications'
+import { publicReward, rewardNotifications } from './controllers/rewards'
 import { publicMessages } from './controllers/messages'
 import { cors, error, HttpError, json } from './http'
 import { allowedOrigins } from './services/security'
@@ -9,17 +10,20 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     const isAdmin = url.pathname === '/admin' || url.pathname.startsWith('/admin/')
-    const isNotification = url.pathname === '/internal/notifications/pending'
+    const isRewardNotification = url.pathname.startsWith('/internal/rewards/')
+    const isReward = url.pathname === '/reward/progress' || url.pathname === '/reward/redeem'
+    const isNotification = isRewardNotification || url.pathname === '/internal/notifications/pending'
     const origin = request.headers.get('Origin')
     const permitted =
       !isAdmin && !isNotification && origin !== null && allowedOrigins(env).has(origin)
 
     try {
       if (isAdmin) return await admin(request, env, ctx, url)
+      if (isRewardNotification) return await rewardNotifications(request, env, url)
       if (isNotification) return await notifications(request, env, url)
       if (origin && !permitted) error(403, 'origin_denied')
       if (request.method === 'OPTIONS') {
-        if (!permitted || !/^\/messages(?:\/[^/]+\/replies)?$/.test(url.pathname))
+        if (!permitted || (!isReward && !/^\/messages(?:\/[^/]+\/replies)?$/.test(url.pathname)))
           error(403, 'origin_denied')
 
         return cors(
@@ -38,9 +42,11 @@ export default {
         return cors(json({ service: 'guestbook' }), origin)
 
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
-      const limiter = request.method === 'POST' ? env.WRITE_LIMIT : env.READ_LIMIT
+      const limiter = url.pathname === '/reward/progress' || request.method !== 'POST' ? env.READ_LIMIT : env.WRITE_LIMIT
+      const key = isReward ? `${url.pathname}:${ip}` : ip
 
-      if (!(await limiter.limit({ key: ip })).success) error(429, 'rate_limited')
+      if (!(await limiter.limit({ key })).success) error(429, 'rate_limited')
+      if (isReward) return cors(await publicReward(request, env, url, permitted ? origin : null), origin)
 
       return cors(await publicMessages(request, env, url, permitted ? origin : null), origin)
     } catch (cause) {

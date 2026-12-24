@@ -25,6 +25,7 @@ export async function verifyTurnstile(
   tokenHash: string,
   origin: string,
   ip: string | null,
+  action = 'guestbook_submit',
 ) {
   if (!env.TURNSTILE_SECRET_KEY) error(503, 'submissions_unavailable')
 
@@ -63,7 +64,7 @@ export async function verifyTurnstile(
   if (
     verification?.success !== true ||
     verification.hostname !== new URL(origin).hostname ||
-    verification.action !== 'guestbook_submit'
+    verification.action !== action
   ) {
     error(403, 'verification_failed')
   }

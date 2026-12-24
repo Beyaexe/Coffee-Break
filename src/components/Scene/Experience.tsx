@@ -3,9 +3,14 @@ import Period from './Period'
 import { usePeriod } from './usePeriod'
 import NativeRadio from './NativeRadio'
 import Mute from './Mute'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Cafe, Phase } from './renderer.mjs'
 import CoffeeBreak from './CoffeeBreak'
+import DiscoveryCounter from './DiscoveryCounter'
+import Reward from './Reward'
+import { synchronizeReward } from './rewardApi'
+import { initialDiscoveries, storeDiscoveries } from './storyDiscovery'
+import { isStory, storyCategories } from './littleThingsContent'
 import { copy, locales, type Locale } from './profile'
 
 function initialLanguage(): Locale {
@@ -74,10 +79,35 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
   const period = usePeriod(cafe)
   const [section, setSection] = useState<string | null>(null)
   const [radioModal, setRadioModal] = useState(false)
+  const [discoveries, setDiscoveries] = useState(initialDiscoveries)
+  const [rewardOpen, setRewardOpen] = useState(false)
+  const markRedeemed = useCallback(() => setDiscoveries((previous) => previous.redeemed ? previous : { ...previous, redeemed: true }), [])
+
+  useEffect(() => storeDiscoveries(discoveries), [discoveries])
+
+  const { browserId, found, redeemed } = discoveries
+  useEffect(() => {
+    if (!found.length || redeemed) return
+    const controller = new AbortController()
+    void synchronizeReward(browserId, found, controller.signal).catch(() => {
+      // Discovery remains available offline. The reward retries synchronization on open.
+    })
+    return () => controller.abort()
+  }, [browserId, found, redeemed])
+
+  function navigate(name: string | null) {
+    if (cafe) cafe.go(name)
+    else setSection(name)
+
+    if (!name && isStory(section) && discoveries.found.length === storyCategories.length && !discoveries.reward) {
+      setDiscoveries((previous) => ({ ...previous, reward: true }))
+      setRewardOpen(true)
+    }
+  }
 
   useEffect(() => {
-    cafe?.rainModal(Boolean(section) || radioModal)
-  }, [cafe, section, radioModal])
+    cafe?.rainModal(Boolean(section) || radioModal || rewardOpen)
+  }, [cafe, section, radioModal, rewardOpen])
   const [view, setView] = useState<View>('starting')
 
   useEffect(() => {
@@ -204,6 +234,11 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
           (name) => {
             target = name ?? 'overview'
             setSection(name)
+            if (isStory(name)) {
+              setDiscoveries((previous) => previous.found.includes(name)
+                ? previous
+                : { ...previous, found: [...previous.found, name] })
+            }
           },
           signal,
           reduced,
@@ -299,7 +334,7 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
           {failed && <button onClick={() => location.reload()}>{t.retry}</button>}
         </div>
       )}
-      {view === 'ready' && !section && (
+      {view === 'ready' && !section && !rewardOpen && (
         <>
           <Period locale={locale} {...period} />
           <Mute locale={locale} />
@@ -311,7 +346,7 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
         focused={section === 'CoffeeBreak_Radio'}
         onOpenChange={setRadioModal}
         onReturn={() => cafe?.go(null)}
-        hidden={!!section && section !== 'CoffeeBreak_Radio'}
+        hidden={rewardOpen || (!!section && section !== 'CoffeeBreak_Radio')}
       />
       {(cafe || failed || view === 'recovering') && (
         <CoffeeBreak
@@ -321,7 +356,20 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
           change={change}
           eco={eco}
           setEco={changeEco}
-          go={cafe ? cafe.go : setSection}
+          go={navigate}
+        />
+      )}
+      {view === 'ready' && !section && !radioModal && !rewardOpen && discoveries.found.length > 0 && (
+        <DiscoveryCounter
+          progress={discoveries}
+          locale={locale}
+          onReward={() => setRewardOpen(true)}
+          onToggle={() => setDiscoveries((previous) => ({ ...previous, minimized: !previous.minimized }))}
+        />
+      )}
+      {!section && rewardOpen && (
+        <Reward locale={locale} change={change} close={() => setRewardOpen(false)}
+          progress={discoveries} onRedeemed={markRedeemed}
         />
       )}
     </>

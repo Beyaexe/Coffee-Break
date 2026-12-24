@@ -20,6 +20,8 @@ function harness() {
   }[] = []
   let summary = { pendingCount: 2, nextCursor: 3 }
   let httpStatus = 200
+  let ackFails = false
+  const rewardRequests: { id: string; email: string; body: string; created_at: string }[] = []
   let sendFails = false
   let quota = 100
   let locked = false
@@ -30,6 +32,7 @@ function harness() {
       getScriptProperties: () => ({
         getProperty: (key: string) => properties.get(key) ?? null,
         setProperty: (key: string, value: string) => properties.set(key, value),
+        deleteProperty: (key: string) => properties.delete(key),
       }),
     },
     LockService: {
@@ -47,6 +50,14 @@ function harness() {
     UrlFetchApp: {
       fetch: (url: string, options: (typeof requests)[number]['options']) => {
         requests.push({ url, options })
+        if (url.endsWith('/internal/rewards/pending')) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ requests: rewardRequests }) }
+        if (url.endsWith('/internal/rewards/ack')) {
+          if (ackFails) return { getResponseCode: () => 503, getContentText: () => '{}' }
+          const id = JSON.parse((options as unknown as { payload: string }).payload).id
+          const index = rewardRequests.findIndex((item) => item.id === id)
+          if (index >= 0) rewardRequests.splice(index, 1)
+          return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ status: 'delivered' }) }
+        }
         return { getResponseCode: () => httpStatus, getContentText: () => JSON.stringify(summary) }
       },
     },
@@ -85,6 +96,9 @@ function harness() {
   return {
     emails,
     requests,
+    rewardRequests,
+    checkRewards: () => runInContext('checkRewardNotifications()', context),
+    failAck: (value: boolean) => { ackFails = value },
     properties,
     check: () => runInContext('checkGuestbookNotifications()', context),
     install: () => runInContext('installHourlyNotifications()', context),
@@ -152,4 +166,43 @@ test('Apps Script installation creates one hourly trigger and is repeatable', ()
   expect(app.triggerCount()).toBe(1)
   app.install()
   expect(app.triggerCount()).toBe(1)
+})
+
+
+test('reward email uses the configured owner and shares the existing trigger without duplicate sends after ack failure', () => {
+  const app = harness()
+  app.properties.set('REWARD_NOTIFICATION_TOKEN', 'c'.repeat(64))
+  app.setSummary({ pendingCount: 0, nextCursor: 0 })
+  const item = { id: crypto.randomUUID(), email: 'visitor@example.com', body: 'My request <script>plain text</script>', created_at: new Date().toISOString() }
+  app.rewardRequests.push(item)
+  app.failAck(true)
+  expect(app.check).toThrow()
+  expect(app.emails).toHaveLength(1)
+  expect(app.emails[0]?.to).toBe('owner@example.com')
+  expect(app.emails[0]?.body).toContain(item.email)
+  expect(app.emails[0]?.body).toContain(item.body)
+  expect(app.properties.get('REWARD_DELIVERED_ID')).toBe(item.id)
+  app.failAck(false)
+  app.check()
+  expect(app.emails).toHaveLength(1)
+  expect(app.rewardRequests).toHaveLength(0)
+  expect(app.properties.get('REWARD_DELIVERED_ID')).toBeUndefined()
+  expect(app.requests.find((entry) => entry.url.endsWith('/internal/rewards/pending'))?.options.headers.Authorization).toBe('Bearer ' + 'c'.repeat(64))
+})
+
+test('reward mail failure or quota exhaustion retains pending request for the next check', () => {
+  const app = harness()
+  app.properties.set('REWARD_NOTIFICATION_TOKEN', 'c'.repeat(64))
+  app.rewardRequests.push({ id: crypto.randomUUID(), email: 'visitor@example.com', body: 'Hello', created_at: new Date().toISOString() })
+  app.setQuota(0)
+  expect(app.checkRewards).toThrow()
+  app.setQuota(100)
+  app.failSend(true)
+  expect(app.checkRewards).toThrow()
+  expect(app.rewardRequests).toHaveLength(1)
+  expect(app.properties.get('REWARD_DELIVERED_ID')).toBeUndefined()
+  app.failSend(false)
+  app.checkRewards()
+  expect(app.emails).toHaveLength(1)
+  expect(app.rewardRequests).toHaveLength(0)
 })

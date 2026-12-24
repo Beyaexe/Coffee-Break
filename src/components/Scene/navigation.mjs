@@ -1,5 +1,6 @@
 import { installMapTouch, touchProfile } from './touch.mjs'
 import * as T from 'three'
+import { hiddenStories } from './coffee.mjs'
 
 // Azimuth and elevation. Framing is calculated from the projected geometry.
 const shots = {
@@ -13,6 +14,9 @@ const shots = {
   Projects: [-58, 11],
   Contact: [-20, 26],
   Guestbook: [-16, 28],
+  Anime: [-69, 13],
+  Gaming: [-69, 13],
+  Cinema: [-69, 13],
 }
 
 export function overviewZoom(canvas) {
@@ -76,10 +80,19 @@ export function navigation({
       /^Languages_(Stack(00[1-3])?|Book(00[89]|01[0-2]))$/.test(child.name.replace('.', '')),
     ),
   )
+  const stories = new Map()
+  for (const [name, objectNames] of Object.entries(hiddenStories)) {
+    const parts = objectNames.map((objectName) => root.getObjectByName(objectName)).filter(Boolean)
+    if (parts.length) stories.set(name, parts)
+  }
+  const storyTargets = new Map([...stories].flatMap(([name, parts]) => parts.map((part) => [part, name])))
   const frames = new Map()
+  const destinations = new Map(items.map((item) => [item.name, [item]]))
+  for (const [name, parts] of stories) destinations.set(name, parts)
 
-  for (const item of items) {
-    const [yaw, elevation] = shots[item.name]
+  for (const [name, objects] of destinations) {
+    const item = objects[0]
+    const [yaw, elevation] = shots[name]
     const angle = new T.Spherical(c.position.distanceTo(ctl.target), rad(90 - elevation), rad(yaw))
     const right = new T.Vector3(Math.cos(angle.theta), 0, -Math.sin(angle.theta))
     const forward = new T.Vector3().setFromSpherical(angle).normalize()
@@ -91,7 +104,7 @@ export function navigation({
       inverse = basis.clone().transpose()
     // Project once per destination. The drawing buffer and DPR do not affect this.
     // Keep the full hit areas, framing only the central diploma and language stack.
-    let parts = [item]
+    let parts = objects
 
     if (item === shelf) parts = [...books].filter((book) => book.name.startsWith('Languages_Stack'))
     if (item.name === 'Education') {
@@ -122,7 +135,7 @@ export function navigation({
       })
     }
 
-    frames.set(item.name, {
+    frames.set(name, {
       angle,
       right,
       up,
@@ -349,7 +362,7 @@ export function navigation({
     active = name
     select(name)
     // Preserve HTML access if an older GLB lacks the optional Guestbook object.
-    if (name === 'Guestbook' && !frames.has(name)) return
+    if (name && !frames.has(name)) return
 
     travel(name ? { preset: name } : origin)
   }
@@ -369,7 +382,7 @@ export function navigation({
         found = null
 
       while (node?.visible) {
-        if (items.includes(node)) found = node
+        if (items.includes(node) || storyTargets.has(node)) found = node
 
         node = node.parent
       }
@@ -481,7 +494,7 @@ export function navigation({
       pick(e.clientX, e.clientY) ??
       (e.pointerType === 'touch' ? nearby(e.clientX, e.clientY) : null)
 
-    if (item) go(item.name)
+    if (item) go(storyTargets.get(item) ?? item.name)
   })
 
   function resize() {

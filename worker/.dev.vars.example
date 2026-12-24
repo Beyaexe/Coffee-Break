@@ -7,3 +7,5 @@ ADMIN_EMAIL=
 ADMIN_DISPLAY_NAME=
 # Optional, private hex token for the hourly moderation digest.
 GUESTBOOK_NOTIFICATION_TOKEN=
+# Separate private token for reward delivery (64 lowercase hex characters).
+REWARD_NOTIFICATION_TOKEN=

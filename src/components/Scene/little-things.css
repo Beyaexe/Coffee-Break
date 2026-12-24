@@ -1,0 +1,61 @@
+dialog.little-things-reader[open] {
+  --story-accent: #e9b27e;
+  --story-wash: #9a49302b;
+  border-color: color-mix(in srgb, var(--story-accent) 55%, #33251e);
+  background: radial-gradient(ellipse at top right, var(--story-wash), transparent 65%), linear-gradient(145deg, #30241f, #1e1917 75%);
+}
+
+dialog.little-things-reader.gaming-reader[open] {
+  --story-accent: #c7c39a;
+  --story-wash: #7c805229;
+}
+
+dialog.little-things-reader.cinema-reader[open] {
+  --story-accent: #b6c9ab;
+  --story-wash: #637d6c30;
+}
+
+.little-things-reader header {
+  border-color: color-mix(in srgb, var(--story-accent) 30%, transparent);
+}
+
+.little-things-reader h1 {
+  color: var(--story-accent);
+  font-size: clamp(1.25rem, 2.2vw, 1.8rem);
+}
+
+.story-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 14px;
+  color: var(--story-accent);
+}
+
+.story-mark {
+  display: grid;
+  place-items: center;
+  width: 53px;
+  height: 53px;
+  flex: 0 0 53px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--story-accent) 45%, transparent);
+  background: var(--story-wash);
+}
+
+.story-mark svg { width: 34px; height: 34px; }
+.story-subtitle { font-size: 0.78rem; letter-spacing: 0.13em; text-transform: uppercase; font-weight: 600; }
+.story-copy p { margin: 0 0 13px; }
+.story-favorites { border-top: 1px solid #eedcc528; padding-top: 5px; margin-top: 20px; }
+.little-story h2 { color: var(--story-accent); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; }
+.story-favorites ul { list-style: none; padding: 0; margin: 12px 0 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+.story-favorites li { padding: 6px 12px; border: 1px solid #eedcc536; border-radius: 8px; font-size: 0.88rem; background: #fff3df08; }
+.story-note { padding: 12px 15px; border-left: 2px solid var(--story-accent); background: var(--story-wash); border-radius: 0 10px 10px 0; }
+.story-note h2 { margin: 0 0 5px; }
+.story-note p { margin: 0; color: #e2d5c7; font: italic 1rem/1.5 Georgia, serif; }
+
+@media (max-width: 600px) {
+  .story-intro { margin-top: 14px; }
+  .story-mark { width: 44px; height: 44px; flex-basis: 44px; }
+  .story-mark svg { width: 28px; height: 28px; }
+}
