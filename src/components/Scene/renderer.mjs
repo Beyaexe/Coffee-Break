@@ -29,16 +29,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   const model = reduced ? 'coffee-break-safe' : mobile ? 'coffee-break-mobile' : 'coffee-break'
 
   canvas.dataset.model = model
-  const context =
-    canvas.getContext('webgl2', { antialias: !reduced, stencil: true }) ??
-    canvas.getContext('webgl2', { antialias: !reduced })
-
-  if (!context) throw Error('Ative o WebGL 2 para visitar a cafeteria.')
-
-  const stencil = !!context.getContextAttributes()?.stencil
-  const r = new T.WebGLRenderer({ canvas, context, antialias: !reduced, stencil })
-  const gl = r.getContext(),
-    scene = new T.Scene()
+  const scene = new T.Scene()
   const cleanup = []
   const bitmaps = new Set()
 
@@ -66,33 +57,16 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     for (const x of resources) x.dispose()
 
     closeBitmaps()
-    r.dispose()
   }
 
   signal.addEventListener('abort', release, { once: true })
   const failure = (code, message, cause) => Object.assign(new Error(message, { cause }), { code })
 
-  function checkContext() {
-    signal.throwIfAborted()
-
-    if (gl.isContextLost()) throw failure('context-lost', 'WebGL context lost')
-  }
-
-  let shaderFailed = false
-
-  r.debug.onShaderError = (context, program) => {
-    shaderFailed = true
-    console.error(context.getProgramInfoLog(program))
-  }
-
-  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
-
-  r.toneMapping = T.AgXToneMapping
-  r.info.autoReset = false
   status('starting')
   const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js')
 
   signal.throwIfAborted()
+  canvas.dataset.boot = 'download'
   status('downloading')
   const url = new URL(import.meta.env.BASE_URL + `models/${model}.glb`, document.baseURI)
   const radioFile = fetch(new URL('radio.glb', url), { signal })
@@ -130,7 +104,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     throw failure('network', 'Scene download failed', cause)
   }
 
-  checkContext()
+  signal.throwIfAborted()
   status('loading')
   const loader = new GLTFLoader(new T.LoadingManager()).setMeshoptDecoder(MeshoptDecoder)
   let missingResource = false
@@ -138,6 +112,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   loader.manager.onError = () => {
     missingResource = true
   }
+  canvas.dataset.boot = 'decode'
   const { scene: root } = await loader.parseAsync(bytes, new URL('.', url).href)
 
   bytes = null
@@ -152,11 +127,61 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   })
 
   if (signal.aborted) closeBitmaps()
-
-  checkContext()
+  signal.throwIfAborted()
   scene.add(root)
-
   if (missingResource || !root.children.length) throw Error('Incomplete GLB')
+
+  // Do not reserve a drawing buffer for a pending transfer or an invisible tab.
+  canvas.dataset.boot = 'context'
+  function frame() {
+    signal.throwIfAborted()
+    return new Promise((resolve, reject) => {
+      const id = requestAnimationFrame(() => {
+        signal.removeEventListener('abort', cancel)
+        resolve()
+      })
+      function cancel() {
+        cancelAnimationFrame(id)
+        reject(signal.reason)
+      }
+      signal.addEventListener('abort', cancel, { once: true })
+    })
+  }
+
+  await frame()
+  signal.throwIfAborted()
+  status('starting')
+  const antialias = !reduced || !mobile
+  const context =
+    canvas.getContext('webgl2', { antialias, stencil: true }) ??
+    canvas.getContext('webgl2', { antialias }) ??
+    canvas.getContext('webgl2', { antialias: false })
+
+  if (!context) throw Error('Ative o WebGL 2 para visitar a cafeteria.')
+
+  const stencil = !!context.getContextAttributes()?.stencil
+  const r = new T.WebGLRenderer({ canvas, context, antialias, stencil })
+  const gl = r.getContext()
+  function checkContext() {
+    signal.throwIfAborted()
+
+    if (gl.isContextLost()) throw failure('context-lost', 'WebGL context lost')
+  }
+
+  let shaderFailed = false
+
+  r.debug.onShaderError = (context, program) => {
+    shaderFailed = true
+    console.error(context.getProgramInfoLog(program))
+  }
+
+
+
+  r.toneMapping = T.AgXToneMapping
+  r.info.autoReset = false
+  signal.addEventListener('abort', () => r.dispose(), { once: true })
+  checkContext()
+  status('loading')
 
   scene.background = new T.Color(0x151618)
   const V = (a) => new T.Vector3(...a)
@@ -188,9 +213,10 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     const width = Math.max(1, canvas.clientWidth),
       height = Math.max(1, canvas.clientHeight)
     const compact = mobile || Math.min(width, height) <= 600
-    const limit = eco ? 720 : compact ? 1080 : 1920
-    const pixels = eco
-      ? 322000
+    // Economy stops idle draws. Only WebGL recovery has a separate pixel cap.
+    const limit = compact ? 1080 : 1920
+    const pixels = reduced
+      ? compact ? 460000 : 1250000
       : compact
         ? radioActive
           ? 460000
@@ -327,15 +353,21 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
             : 'regular'
   }
 
+  canvas.dataset.boot = 'environment'
   status('lighting')
+  await frame()
+  checkContext()
   const gen = new T.PMREMGenerator(r),
     room = new RoomEnvironment(),
     env = gen.fromScene(room, 0.04)
 
+  cleanup.push(() => env.dispose())
   scene.environment = env.texture
   scene.environmentIntensity = 0.085
   room.dispose()
   gen.dispose()
+  await frame()
+  checkContext()
   scene.add(new T.HemisphereLight(0xffe4f5, 0xff9673, 0.32))
   const buf = document.createElement('canvas')
 
@@ -497,6 +529,7 @@ void main(){
     scene.overrideMaterial = proxy
     r.info.reset()
     r.setRenderTarget(mask)
+    canvas.dataset.boot = 'contact'
     r.render(scene, contactCam)
     scene.overrideMaterial = null
     scene.background = bg
@@ -891,7 +924,6 @@ void main(){
   }
 
   cleanup.push(() => {
-    env.dispose()
     blur.dispose()
     proxy.dispose()
     filter.dispose()
@@ -924,7 +956,7 @@ void main(){
   let lastChange = -Infinity
   function draw(ambientOnly = false) {
     // Hysteresis avoids reallocating targets on every pinch frame.
-    if (mobile && !eco && !reduced && !ambientOnly && (closeDetail ? c.zoom < 2.5 : c.zoom > 3.5)) {
+    if (mobile && !reduced && !ambientOnly && (closeDetail ? c.zoom < 2.5 : c.zoom > 3.5)) {
       closeDetail = !closeDetail
       backdrop.release()
       fitStage()
@@ -991,27 +1023,68 @@ void main(){
   }
 
   checkContext()
+  // Group all texture views sharing an ImageBitmap before releasing its backing store.
+  const views = new Map()
+  scene.traverse((object) => {
+    for (const material of [object.material].flat().filter(Boolean)) {
+      for (const map of Object.values(material)) {
+        if (!map?.isTexture || !bitmaps.has(map.image)) continue
+        if (!views.has(map.image)) views.set(map.image, new Set())
+        views.get(map.image).add(map)
+      }
+    }
+  })
+
+  async function uploadMaps() {
+    let batch = 0
+    for (const [image, maps] of views) {
+      checkContext()
+      for (const map of maps) r.initTexture(map)
+      batch += image.width * image.height * 4
+      image.close()
+      bitmaps.delete(image)
+      if (batch >= 8 * 1024 * 1024) {
+        batch = 0
+        await frame()
+      }
+    }
+    views.clear()
+    checkContext()
+  }
+
+  canvas.dataset.boot = 'textures'
+  await uploadMaps()
+  await frame()
+  checkContext()
+  canvas.dataset.boot = 'shaders'
   const parallel = !!gl.getExtension('KHR_parallel_shader_compile')
 
   if (parallel) {
     // Own the polling loop so a lost context cannot leave compileAsync polling forever.
     r.compile(scene, c)
-    const deadline = performance.now() + 60000
-
-    while (r.info.programs.some((p) => !p.isReady())) {
-      await frame()
-      checkContext()
-
-      if (
-        performance.now() > deadline &&
-        !document.hidden &&
-        r.info.programs.some((p) => !p.isReady())
-      )
-        throw failure('gpu', 'Shader timeout')
+    if (!reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches) backdrop.prepareDepth()
+    let remaining = 60000
+    let previous = performance.now()
+    const resetClock = () => { previous = performance.now() }
+    document.addEventListener('visibilitychange', resetClock, { signal })
+    try {
+      while (r.info.programs.some((p) => !p.isReady())) {
+        await frame()
+        checkContext()
+        const now = performance.now()
+        if (!document.hidden) remaining -= now - previous
+        previous = now
+        if (remaining <= 0 && r.info.programs.some((p) => !p.isReady())) {
+          throw failure('gpu', 'Shader timeout')
+        }
+      }
+    } finally {
+      document.removeEventListener('visibilitychange', resetClock)
     }
   }
 
   checkContext()
+  canvas.dataset.boot = 'first'
   draw()
   const submitted = r.info.render.calls > 0 && r.info.render.triangles > 0
 
@@ -1082,6 +1155,7 @@ void main(){
     },
     motion.invalidate,
   )
+  canvas.dataset.boot = 'ready'
   motion.start()
 
   function setRadioActive(value) {
@@ -1089,7 +1163,7 @@ void main(){
 
     radioActive = value
 
-    if (!eco && (mobile || Math.min(canvas.clientWidth, canvas.clientHeight) <= 600)) {
+    if (mobile || Math.min(canvas.clientWidth, canvas.clientHeight) <= 600) {
       backdrop.release()
       fitStage()
       controls.invalidate()

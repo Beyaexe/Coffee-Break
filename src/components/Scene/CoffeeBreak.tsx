@@ -82,10 +82,7 @@ export default function CoffeeBreak({
               <button
                 disabled={!cafe}
                 aria-pressed={eco}
-                onClick={() => {
-                  cafe?.economy(!eco)
-                  setEco(!eco)
-                }}
+                onClick={() => setEco(!eco)}
               >
                 {t.eco}
               </button>

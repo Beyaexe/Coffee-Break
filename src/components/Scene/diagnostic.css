@@ -1,4 +1,4 @@
-.loading:has(.crash-log) {
+.loading:not(.shelter):has(.crash-log) {
   overflow-y: auto;
   align-content: safe center;
   padding: max(20px, env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
@@ -32,4 +32,33 @@
   font:
     12px/1.45 ui-monospace,
     monospace;
+}
+
+.loading .notice {
+  display: grid;
+  gap: 14px;
+}
+.loading.shelter {
+  background: #151618 url('./cafe.webp') center 36% / contain no-repeat;
+  place-content: end center;
+  padding: 0 16px max(92px, calc(88px + env(safe-area-inset-bottom)));
+}
+.shelter .notice {
+  background: #1e1c1bf5;
+  border: 1px solid #efd0ac47;
+  border-radius: 18px;
+  padding: 15px 22px;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 115px);
+  overflow: auto;
+  gap: 10px;
+  box-shadow: 0 6px 24px #0005;
+}
+.shelter .notice strong {font-size: 22px}
+.shelter .notice span::before {display:none}
+.shelter .notice button {color:#ffdfb5; text-decoration:underline; min-height:38px}
+.shelter summary {cursor:pointer}
+.shelter .crash-log:not([open]) {padding:4px; border:0; text-align:center}
+@media (max-aspect-ratio:1/1) {
+  .loading.shelter {background-position:center 14%; background-size:auto 50vh}
 }

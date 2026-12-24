@@ -211,7 +211,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
     quad.material.uniforms.image.value = quad.material.uniforms.depth.value = null
   }
 
-  function capture(mesh, dust, notes) {
+  function allocate() {
     const { width, height } = renderer.domElement
 
     if (!target || target.width !== width || target.height !== height) {
@@ -226,6 +226,40 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
       quad.material.uniforms.depth.value = target.depthTexture
     }
 
+  }
+
+  // Compile precisely the depth variants used by the first backdrop capture.
+  function prepareDepth() {
+    allocate()
+    const saved = renderer.getRenderTarget()
+    const group = new T.Group()
+    const seen = new Set()
+    const omit = new Set([...weather, ...foliage])
+    scene.traverseVisible((o) => {
+      if (!o.isMesh || omit.has(o)) return
+      const material = o.material
+      if (!Array.isArray(material) && !material.depthWrite) return
+      const depth = o.name === 'CoffeeBreak_Radio' ? material :
+        Array.isArray(material) ? material.map(depthMaterial) : depthMaterial(material)
+      const key = [o.isInstancedMesh, o.geometry.attributes.color?.itemSize, depth.uuid].join('/')
+      if (seen.has(key) && !Array.isArray(depth)) return
+      seen.add(key)
+      const item = Object.create(o)
+      item.material = depth
+      item.children = []
+      group.children.push(item)
+    })
+    try {
+      renderer.compile(quad, camera, scene)
+      renderer.setRenderTarget(target)
+      renderer.compile(group, camera, scene)
+    } finally {
+      renderer.setRenderTarget(saved)
+    }
+  }
+
+  function capture(mesh, dust, notes) {
+    allocate()
     const hidden = new Map()
     const materials = new Map()
 
@@ -295,6 +329,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
 
   return {
     renderFull,
+    prepareDepth,
     invalidate() {
       stage = 0
       valid = depthValid = false

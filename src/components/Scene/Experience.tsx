@@ -115,13 +115,22 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
   }, [view, onReady])
   const [diagnostic, setDiagnostic] = useState<string[]>([])
   const [eco, setEco] = useState(safeSession)
+  const [generation, setGeneration] = useState(0)
   const changeEco = (value: boolean) => {
     setEco(value)
 
     if (!value) rememberSafe(false)
+    // A recovery context cannot change its antialiasing or model in place.
+    if (!value && canvas.current?.dataset.model === 'coffee-break-safe') {
+      setCafe(undefined)
+      setView('starting')
+      setGeneration((current) => current + 1)
+      return
+    }
+    cafe?.economy(value)
   }
-  const resume = useEffectEvent((api: Cafe) => {
-    api.economy(true)
+  const resume = useEffectEvent((api: Cafe, reduced: boolean) => {
+    if (reduced) api.economy(true)
 
     if (section) api.go(section)
   })
@@ -151,7 +160,7 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
       const lines = [
         new Date().toTimeString().slice(0, 8) + ' · ' + reason,
         clean,
-        [phase, target, el.dataset.frame, el.dataset.zoom].filter(Boolean).join(' · '),
+        [phase, el.dataset.boot, target, el.dataset.frame, el.dataset.zoom].filter(Boolean).join(' · '),
         model + ' · ' + el.width + '×' + el.height + ' · R2 ' + radio,
       ]
 
@@ -159,7 +168,13 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
       setDiagnostic(history)
 
       try {
-        sessionStorage.setItem(reportKey, JSON.stringify({ time: Date.now(), lines: history }))
+        const time = Date.now()
+        sessionStorage.setItem(reportKey, JSON.stringify({ time, lines: history }))
+        // Preserve just the last technical summary across tabs, without URLs.
+        localStorage.setItem(reportKey, JSON.stringify({
+          time, reason, phase, stage: el.dataset.boot, model, width: el.width, height: el.height,
+          frame: el.dataset.frame, zoom: el.dataset.zoom,
+        }))
       } catch {
         /* In memory only. */
       }
@@ -216,6 +231,7 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
       const { signal } = attempt
 
       phase = 'starting'
+      el.dataset.boot = 'module'
       delete el.dataset.frame
       delete el.dataset.zoom
 
@@ -223,7 +239,7 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
         const { mountCafe } = await import('./renderer.mjs')
 
         signal.throwIfAborted()
-        const reduced = rebuilding || safeSession()
+        const reduced = rebuilding || (generation === 0 && safeSession())
         const api = await mountCafe(
           el,
           (next) => {
@@ -250,7 +266,7 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
         )
 
         if (signal.aborted) return
-        if (reduced) resume(api)
+        if (reduced || generation > 0) resume(api, reduced)
 
         phase = 'ready'
         setCafe(api)
@@ -300,38 +316,40 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
       el.removeEventListener('webglcontextrestored', restored)
       attempt.abort()
     }
-  }, [])
+  }, [generation])
 
   const failed = ['network', 'init', 'load', 'gpu'].includes(view)
 
   return (
     <>
-      <canvas ref={canvas} aria-label={t.canvas} />
+      <canvas key={generation} ref={canvas} aria-label={t.canvas} />
       {view !== 'ready' && (
-        <div className="loading" role="status" data-phase={view}>
-          <strong>Coffee Break</strong>
-          <span>{t.status[view]}</span>
-          {(failed || view === 'recovering') && diagnostic.length > 0 && (
-            <div className="crash-log">
-              <b>
-                {locale === 'pt-BR' ? 'Diagnóstico' : locale === 'ja' ? '診断' : 'Diagnostics'} ·
-                CB-04
-              </b>
-              {view === 'gpu' && diagnostic[0].includes('webglcontextlost') && (
-                <p>
-                  {locale === 'pt-BR'
-                    ? 'O navegador perdeu o contexto gráfico e não informou a causa.'
-                    : locale === 'ja'
-                      ? '描画コンテキストが失われました。原因は不明です。'
-                      : 'Graphics context lost. The browser did not report a cause.'}
-                </p>
-              )}
-              {diagnostic.map((entry, i) => (
-                <pre key={i}>{entry}</pre>
-              ))}
-            </div>
-          )}
-          {failed && <button onClick={() => location.reload()}>{t.retry}</button>}
+        <div className={failed || view === 'recovering' ? 'loading shelter' : 'loading'} role="status" data-phase={view}>
+          <div className="notice">
+            <strong>Coffee Break</strong>
+            <span>{t.status[view]}</span>
+            {failed && diagnostic.length > 0 && (
+              <details className="crash-log">
+                <summary>
+                  {locale === 'pt-BR' ? 'Diagnóstico' : locale === 'ja' ? '診断' : 'Diagnostics'} ·
+                  CB-04
+                </summary>
+                {view === 'gpu' && diagnostic[0].includes('webglcontextlost') && (
+                  <p>
+                    {locale === 'pt-BR'
+                      ? 'O navegador perdeu o contexto gráfico e não informou a causa.'
+                      : locale === 'ja'
+                        ? '描画コンテキストが失われました。原因は不明です。'
+                        : 'Graphics context lost. The browser did not report a cause.'}
+                  </p>
+                )}
+                {diagnostic.map((entry, i) => (
+                  <pre key={i}>{entry}</pre>
+                ))}
+              </details>
+            )}
+            {failed && <button onClick={() => location.reload()}>{t.retry}</button>}
+          </div>
         </div>
       )}
       {view === 'ready' && !section && !rewardOpen && (
