@@ -12,75 +12,125 @@ export type Story = {
   subtitle: string
   paragraphs: string[]
   favorites: string[]
-  note: string
+  note: string | string[]
 }
 
-// Editorial drafts for layout review. Replace with Jonatas’s approved personal copy.
 const stories: Record<Locale, Record<Category, Omit<Story, 'category'>>> = {
   'pt-BR': {
     Anime: {
-      title: 'Além do horizonte',
-      subtitle: 'Animes & Mangás',
+      title: 'Além da Grand Line',
+      subtitle: 'ANIMES & MANGÁS',
       paragraphs: [
-        'Sempre gostei de histórias que me fazem sentir que existe um mundo inteiro à espera de ser descoberto. One Piece tem um lugar especial nesse universo, com suas aventuras, amizades e sonhos.',
-        'Meu interesse por animes e mangás também se estende à cultura japonesa, às suas histórias e às diferentes formas de expressar emoção e imaginação.',
+        'Assisto animes há muito, muito tempo. Lembro de acompanhar semanalmente as reviravoltas de Shingeki no Kyojin e a Guerra Ninja no mangá de Naruto, com direito a teorias e especulações no Facebook. Bons tempos.',
+        'Gosto de um pouco de tudo: shounen, ficção científica, suspense... Romance também, embora não assista tanto. Isekai eu costumo passar longe. Ler mangás é um hábito menos frequente, com exceção de One Piece, que ainda não acabou (e tenho minhas dúvidas se um dia vai acabar) e há o perigo iminente de tomar spoilers.',
+        'Meus queridinhos do momento são Frieren, Jujutsu Kaisen e, em primeiro lugar, One Piece.',
       ],
       favorites: ['One Piece'],
-      note: 'A bandeira e o chapéu de palha são pequenas lembranças desse universo que quis trazer para a cafeteria.',
+      note: "One Piece me ensina muito sobre a vida e acabou contribuindo para que eu me tornasse uma pessoa melhor em diversos aspectos. Sou muito grato por isso. Admiro a forma como 'Oda' retrata a liberdade, o respeito às diferenças/diversidade e a importância de fazer o bem, mesmo quando não há nada a ganhar com isso.",
     },
     Gaming: {
       title: 'Um mundo por descobrir',
-      subtitle: 'Games',
+      subtitle: 'GAMES',
       paragraphs: [
-        'Gosto de jogos que me deixam explorar no meu próprio ritmo, descobrir histórias e me perder nos detalhes de um mundo. A sensação de chegar a um lugar desconhecido é parte da diversão.',
-        'Meu interesse passa pelas narrativas, pela construção de mundos e também pelo processo de criar jogos. Existe algo fascinante em imaginar como uma experiência ganha vida.',
+        'Sou aficionado por games, muito mesmo. Jogo há tanto tempo que a memória já embaralhou: não me lembro se meu primeiro console foi um Mega Drive ou um Nintendo 64. De todo modo, amo ambos e sinto muita saudade dessa época.',
+        'Sinceramente, acho que já joguei de tudo, e não só um pouco. Ação, FPS, terror, estratégia, simulação e por aí vai. Mas, sem sombra de dúvidas, meu gênero favorito é RPG e, se tivesse mais tempo disponível, ainda investiria boa parte das minhas limitadas horas de vida nisso.',
+        'Hoje, além de jogar, também gosto de idealizar jogos, programar mecânicas e explorar o processo de criação desses mundos.',
       ],
       favorites: ['The Elder Scrolls V: Skyrim'],
-      note: 'O livro de Skyrim e o controle na estante representam duas formas de olhar para os games: jogar e criar.',
+      note: 'Sabe aquela coisa da qual você parece nunca enjoar? Pois então, a minha é Skyrim. Nunca perde a graça entupir o jogo de mods e começar tudo de novo. Jogo desde os 12 anos e não faço ideia de quantas horas acumulei. Deve passar das 3 mil, facilmente.',
     },
     Cinema: {
-      title: 'Entre luzes e histórias',
-      subtitle: 'Cinema',
+      title: 'A sétima arte',
+      subtitle: 'CINEMA',
       paragraphs: [
-        'Ir ao cinema faz parte da minha rotina. Gosto de reservar um tempo para mergulhar em uma história e descobrir como ela pode transformar a maneira de olhar para as coisas.',
-        'Filmes, animações e diferentes direções artísticas sempre despertam minha curiosidade. Cada obra tem seu próprio jeito de combinar imagens, silêncio, música e emoção.',
+        'Contanto que haja algo decente em cartaz, acredito que eu vá ao cinema pelo menos duas vezes por mês. É o tipo de atividade que não vejo problemas em fazer sozinho e, em alguns casos, até prefiro.',
+        'Assim como com animes e games, curto muita, muita coisa, mas o gênero que mais me agrada é o terror (apesar de achar que anda em decadência). Não me lembro do primeiro filme que assisti quando criança, embora tenha algumas memórias vagas. Deve ser um problema comum da minha geração. Mas me lembro muito bem do cagaço que tinha do Chucky.',
+        'Adoro assistir a análises dos filmes de que gostei e, principalmente, aquela sensação de descobrir um novo filme favorito, é dopamina pura. Embora escolher um só seja uma tarefa bastante complicada.',
       ],
-      favorites: ['Meu Amigo Totoro'],
-      note: 'O Totoro na estante é uma pequena homenagem à animação e ao encanto que o cinema pode guardar nos detalhes.',
+      favorites: ['O que eu digo às pessoas? O Poderoso Chefão.', 'A verdade? Karate Kid (2010).'],
+      note: [
+        'Não tenho muito o hábito de ler, apesar de gostar de escrever. Parte disso vem da dificuldade de imaginar aquilo que o autor tinha em mente ao construir uma história, não me agrada ter de imaginar.',
+        'No cinema, contudo, consigo apreciar tudo isso da forma que para mim é ideal: os cenários, a caracterização dos personagens, a atmosfera, a trilha sonora, a energia de cada cena. Gosto de como todos esses elementos se unem para contar uma história do jeito exato que trabalharam para contar. É, portanto, a minha forma favorita de arte.',
+        'Inclusive, fica o convite: me apresente o meu próximo filme favorito.',
+      ],
     },
   },
   en: {
     Anime: {
-      title: 'Beyond the horizon', subtitle: 'Anime & Manga',
-      paragraphs: ['I have always enjoyed stories that make me feel an entire world is waiting to be discovered. One Piece has a special place in that world, with its adventures, friendships and dreams.', 'My interest in anime and manga extends to Japanese culture, its stories and different ways of expressing emotion and imagination.'],
-      favorites: ['One Piece'], note: 'The flag and straw hat are little reminders of that world I wanted to bring into the café.',
+      title: 'Beyond the Grand Line',
+      subtitle: 'Anime & Manga',
+      paragraphs: [
+        "I've been watching anime for a long, long time. I remember following every twist in Attack on Titan and the Ninja War in the Naruto manga week after week, complete with theories and speculation on Facebook. Good times.",
+        "I like a bit of everything: shonen, sci-fi, suspense... Romance too, though I don't watch it as much. I tend to steer clear of isekai. I don't read manga as often, except for One Piece, which still hasn't ended (and I have my doubts it ever will). Plus, there's always the looming threat of spoilers.",
+        'My current favorites are Frieren, Jujutsu Kaisen, and, in first place, One Piece.',
+      ],
+      favorites: ['One Piece'],
+      note: "One Piece teaches me a lot about life, and it's helped me become a better person in quite a few ways. I'm really grateful for that. I admire the way Oda writes about freedom, respect for differences and diversity, and the importance of doing good even when there's nothing in it for you.",
     },
     Gaming: {
-      title: 'A world to discover', subtitle: 'Games',
-      paragraphs: ['I enjoy games that let me explore at my own pace, discover stories and get lost in the details of a world. Arriving somewhere unfamiliar is part of the fun.', 'My interests include storytelling, worldbuilding and the process of making games. There is something fascinating about imagining how an experience comes to life.'],
-      favorites: ['The Elder Scrolls V: Skyrim'], note: 'The Skyrim book and controller on the shelf represent two sides of games I enjoy: playing and creating.',
+      title: 'A World to Discover',
+      subtitle: 'Games',
+      paragraphs: [
+        "I'm a huge gamer. Seriously. I've been playing for so long that it's all a bit of a blur: I can't remember whether my first console was a Mega Drive or a Nintendo 64. Either way, I love them both and really miss those days.",
+        "Honestly, I think I've played a bit of everything. Actually, more than a bit. Action, FPS, horror, strategy, simulation, you name it. But RPGs are hands down my favorite genre, and if I had more time, I'd still spend a good chunk of my limited hours on this planet playing them.",
+        'These days, I also enjoy coming up with game ideas, programming mechanics, and exploring how those worlds are made.',
+      ],
+      favorites: ['The Elder Scrolls V: Skyrim'],
+      note: "You know that one thing you never seem to get tired of? For me, it's Skyrim. Piling on mods and starting all over again never gets old. I've been playing since I was 12 and have no idea how many hours I've put in. Easily over 3,000, I'd guess.",
     },
     Cinema: {
-      title: 'Between light and stories', subtitle: 'Cinema',
-      paragraphs: ['Going to the cinema is part of my routine. I like taking time to immerse myself in a story and discover how it might change the way I see things.', 'Films, animation and different artistic directions always spark my curiosity. Every work has its own way of bringing images, silence, music and emotion together.'],
-      favorites: ['My Neighbor Totoro'], note: 'The Totoro on the shelf is a little tribute to animation and the charm cinema can hold in its details.',
+      title: 'The Seventh Art',
+      subtitle: 'Cinema',
+      paragraphs: [
+        "As long as there's something decent playing, I reckon I go to the movies at least twice a month. I don't mind going alone, and sometimes I actually prefer it.",
+        "Just like with anime and games, I'm into a lot of stuff. A lot. But horror is my favorite genre, even though I think it's been going downhill lately. I can't remember the first movie I watched as a kid, though I have a few hazy memories. Maybe that's a common problem for my generation. But I remember clear as day how Chucky scared the crap out of me.",
+        "I love watching analyses of movies I enjoyed. And that feeling of discovering a new favorite? Pure dopamine. Picking just one is pretty tricky, though.",
+      ],
+      favorites: ['What do I tell people? The Godfather.', 'The truth? The Karate Kid (2010).'],
+      note: [
+        "I don't read much, even though I like writing. Part of it is that I have a hard time picturing what the author had in mind when putting a story together. I don't enjoy having to imagine it.",
+        "With movies, though, I can take it all in the way I like best: the sets, how the characters are brought to life, the atmosphere, the soundtrack, the energy of each scene. I love how all those elements come together to tell a story in exactly the way the people behind it worked to tell it. That's why it's my favorite art form.",
+        "So here's an invitation: introduce me to my next favorite movie.",
+      ],
     },
   },
   ja: {
     Anime: {
-      title: '水平線の向こうへ', subtitle: 'アニメ＆マンガ',
-      paragraphs: ['まだ見ぬ世界が待っていると感じさせてくれる物語が好きです。冒険や友情、夢が描かれる『ONE PIECE』は、その中でも特別な存在です。', 'アニメやマンガを通して、日本の文化や物語、感情や想像力のさまざまな表現にも興味を持っています。'],
-      favorites: ['ONE PIECE'], note: '旗と麦わら帽子は、その世界をカフェにも持ち込みたいと思って置いた小さな記念です。',
+      title: 'グランドラインのその先へ',
+      subtitle: 'アニメ＆マンガ',
+      paragraphs: [
+        'アニメは、もうずいぶん長いこと観ています。『進撃の巨人』の先の読めない展開や、マンガ『NARUTO』の忍界大戦を毎週追いかけて、Facebookであれこれ考察していたのを覚えています。いい時代だったなあ。',
+        '少年もの、SF、サスペンス……わりと何でも好きです。恋愛ものも好きですが、そこまでたくさんは観ません。異世界ものはだいたい避けます。マンガはそこまで頻繁には読みませんが、『ONE PIECE』は別。まだ終わっていないし（そもそもいつか終わるのか疑っています）、油断するとすぐネタバレを踏むので。',
+        '最近のお気に入りは『葬送のフリーレン』と『呪術廻戦』、そして堂々の一位は『ONE PIECE』です。',
+      ],
+      favorites: ['ONE PIECE'],
+      note: '『ONE PIECE』からは人生についてたくさんのことを学びました。いろんな面で、前より少しはいい人間になれたのも、この作品のおかげです。本当に感謝しています。自由や、人それぞれの違いと多様性を尊重すること、見返りがなくても人のためにいいことをする大切さを、尾田先生がどう描くか。その描き方が大好きです。',
     },
     Gaming: {
-      title: 'まだ見ぬ世界へ', subtitle: 'ゲーム',
-      paragraphs: ['自分のペースで探索し、物語を見つけ、世界の細部に没頭できるゲームが好きです。未知の場所にたどり着くことも楽しみの一つです。', '物語や世界観の構築、そしてゲームを作る過程にも興味があります。想像した体験が形になっていくことに魅力を感じます。'],
-      favorites: ['The Elder Scrolls V: Skyrim'], note: '棚のスカイリムの本とコントローラーは、遊ぶことと作ることというゲームの二つの魅力を表しています。',
+      title: 'まだ見ぬ世界へ',
+      subtitle: 'ゲーム',
+      paragraphs: [
+        'ゲームが大好きです。本当に。長いこと遊んできたので、記憶がごちゃごちゃです。最初のゲーム機がメガドライブだったか、NINTENDO 64だったかも思い出せません。どっちにしても、両方大好きだし、あの頃がすごく懐かしいです。',
+        '正直、だいたい何でも遊んできたと思います。しかもちょっとどころじゃありません。アクション、FPS、ホラー、ストラテジー、シミュレーション……挙げればきりがないです。でも一番好きなのは、文句なしにRPG。もっと時間があったら、限りある人生の時間を今でもかなりつぎ込んでいると思います。',
+        '今は遊ぶだけでなく、ゲームのアイデアを考えたり、仕組みをプログラムしたり、そういう世界ができるまでの過程を探ったりするのも好きです。',
+      ],
+      favorites: ['The Elder Scrolls V: Skyrim'],
+      note: 'いくらやっても飽きないものって、ありますよね。僕にとっては『Skyrim』です。MODを山ほど詰め込んで、また最初から始める。これがいつまでたっても楽しいんです。12歳から遊んでいますが、何時間やったかはさっぱり。軽く3,000時間は超えていると思います。',
     },
     Cinema: {
-      title: '光と物語のあいだ', subtitle: '映画',
-      paragraphs: ['映画館に行くことは日常の一部です。物語に没頭し、ものの見方が変わる瞬間を楽しんでいます。', '映画やアニメーション、さまざまな芸術表現に興味があります。映像、静けさ、音楽、感情を結びつける方法は作品ごとに異なります。'],
-      favorites: ['となりのトトロ'], note: '棚のトトロは、アニメーションと、映画の細部に宿る魅力への小さなオマージュです。',
+      title: '第七芸術',
+      subtitle: '映画',
+      paragraphs: [
+        '何かよさそうな作品が上映されていれば、月に少なくとも2回は映画館に行っていると思います。一人で行くのも平気で、むしろ一人のほうがいいときもあります。',
+        'アニメやゲームと同じで、映画も本当にいろんなものが好きです。でも一番好きなのはホラー。最近はちょっと下火だと思いますけど。子どもの頃に初めて観た映画は、ぼんやりした記憶こそあれ、思い出せません。同世代にはよくあることかもしれません。でもチャッキーに死ぬほどビビっていたのは、よく覚えています。',
+        '気に入った映画の考察を観るのも大好きです。何より、新しいお気に入りに出会ったときのあの感覚。もうドーパミン全開です。とはいえ、一本だけ選ぶのはかなり難しいんですけどね。',
+      ],
+      favorites: ['人には何て言うかって？ 『ゴッドファーザー』。', '本当は？ 『ベスト・キッド』（2010年版）。'],
+      note: [
+        '書くのは好きですが、読む習慣はあまりありません。理由の一つは、作者が物語を組み立てるときに思い描いたものを、自分で思い浮かべるのが難しいからです。想像しなきゃいけないのが、どうも好きじゃないんです。',
+        'でも映画なら、自分にとって理想的な形でそれを味わえます。舞台となる空間、登場人物の造形、空気感、音楽、一つひとつのシーンから伝わる熱量。そうした要素が一つになって、作り手が伝えようと力を注いだ、そのとおりの形で物語を届けてくれる。そこが好きです。だから映画は、僕が一番好きな芸術です。',
+        'というわけで、ぜひ僕の次のお気に入りになる映画を教えてください。',
+      ],
     },
   },
 }

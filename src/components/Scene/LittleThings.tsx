@@ -4,13 +4,14 @@ import './little-things.css'
 import type { Story } from './littleThingsContent'
 
 const labels = {
-  'pt-BR': ['Meus favoritos', 'Nota pessoal'],
-  en: ['My Favorites', 'Personal Note'],
-  ja: ['お気に入り', '個人的なメモ'],
+  'pt-BR': ['Meu favorito', 'Nota pessoal'],
+  en: ['My Favorite', 'Personal Note'],
+  ja: ['一番のお気に入り', '個人的なメモ'],
 }
 
 export default function LittleThings({ story, locale }: { story: Story; locale: Locale }) {
   const [favorites, note] = labels[locale]
+  const noteParagraphs = typeof story.note === 'string' ? [story.note] : story.note
   return (
     <article className="little-story">
       <div className="story-intro">
@@ -32,11 +33,15 @@ export default function LittleThings({ story, locale }: { story: Story; locale: 
       </div>
       <section className="story-favorites">
         <h2>{favorites}</h2>
-        <ul>{story.favorites.map((work) => <li key={work}>{work}</li>)}</ul>
+        {story.category === 'Cinema' ? (
+          story.favorites.map((line) => <p key={line}>{line}</p>)
+        ) : (
+          <ul>{story.favorites.map((work) => <li key={work}>{work}</li>)}</ul>
+        )}
       </section>
       <aside className="story-note">
         <h2>{note}</h2>
-        <p>{story.note}</p>
+        {noteParagraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
       </aside>
     </article>
   )

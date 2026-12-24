@@ -51,6 +51,7 @@ dialog.little-things-reader.cinema-reader[open] {
 .story-favorites ul { list-style: none; padding: 0; margin: 12px 0 22px; display: flex; flex-wrap: wrap; gap: 8px; }
 .story-favorites li { padding: 6px 12px; border: 1px solid #eedcc536; border-radius: 8px; font-size: 0.88rem; background: #fff3df08; }
 .story-note { padding: 12px 15px; border-left: 2px solid var(--story-accent); background: var(--story-wash); border-radius: 0 10px 10px 0; }
+.story-note p + p { margin-top: 0.85em; }
 .story-note h2 { margin: 0 0 5px; }
 .story-note p { margin: 0; color: #e2d5c7; font: italic 1rem/1.5 Georgia, serif; }
 

@@ -147,10 +147,10 @@ function Timeline({ locale, work }: { locale: Locale; work: boolean }) {
               {entry.location && <> · {entry.location}</>}
               {entry.mode && <> · {entry.mode[locale]}</>}
             </div>
-            <p>{entry.body[0][locale]}</p>
+            {entry.body[0][locale].split('\n\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
             {work && entry.body.length > 1 && (
               <ul>
-                {entry.body.slice(1).map((line, i) => (
+                {entry.body.slice(1).filter((line) => line[locale]).map((line, i) => (
                   <li key={i}>{line[locale]}</li>
                 ))}
               </ul>
