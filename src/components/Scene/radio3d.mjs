@@ -89,7 +89,10 @@ export function installRadio(mesh, scene, camera, canvas, signal, invalidate) {
     compact = false
 
   function sync() {
-    playing = !!audio && !audio.paused && !audio.ended && !audio.muted && audio.readyState >= 2
+    const next = !!audio && !audio.paused && !audio.ended && !audio.muted && audio.readyState >= 2
+    if (next === playing) return
+
+    playing = next
     led.value = Number(playing)
     invalidate()
   }

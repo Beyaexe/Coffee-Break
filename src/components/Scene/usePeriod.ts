@@ -14,21 +14,25 @@ export function usePeriod(cafe?: Cafe) {
 
   useEffect(() => {
     if (!cafe) return
+    const currentCafe = cafe
 
     let timer: number
     let lastSample = -1
+    let firstSync = true
 
     function sync() {
       clearTimeout(timer)
 
       if (document.hidden) return
 
-      const sample = Math.floor(Date.now() / 10000) * 10000
+      const now = Date.now()
+      const sample = Math.floor(now / 10000) * 10000
 
       if (sample !== lastSample) {
-        const current = (localHour(sample) + (inverted ? 12 : 0)) % 24
+        const current = (localHour(firstSync ? now : sample) + (inverted ? 12 : 0)) % 24
 
-        cafe?.setHour(current)
+        currentCafe.setHour(current, firstSync)
+        firstSync = false
         setHour(current)
         setAmbienceHour(current)
         lastSample = sample

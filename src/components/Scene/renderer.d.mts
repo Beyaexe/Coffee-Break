@@ -1,7 +1,7 @@
 export type Phase = 'starting' | 'downloading' | 'loading' | 'lighting'
 
 export interface Cafe {
-  setHour(hour: number): void
+  setHour(hour: number, immediate?: boolean): void
   go(name: string | null): void
   markAbout(): void
   overview(): void

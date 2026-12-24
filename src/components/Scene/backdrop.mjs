@@ -3,7 +3,7 @@ import * as T from 'three'
 
 // Cache both light conditions after tone mapping. Only rebuild after a camera or
 // scene change. WebGL2 depth texture avoids CPU readback and per-petal raycasts.
-export function createBackdrop(renderer, scene, camera, foliage, daylight, weather = []) {
+export function createBackdrop(renderer, scene, camera, foliage, daylight, weather = [], lod = [], reduced = false) {
   // Layer 1 draws the moving meshes with the same lights as the full scene.
   const moving = 1
 
@@ -82,6 +82,73 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
     return depthMaterials.get(side)
   }
 
+  // Only static, opaque faces can reject fragments before the lighting pass.
+  // Keep positions and indices only, in one draw independent of material count.
+  function buildOccluders() {
+    const dynamic = new Set([...foliage, ...weather, ...lod])
+    const positions = []
+    const indices = []
+    const point = new T.Vector3()
+
+    scene.updateMatrixWorld()
+    if (reduced) return new T.BufferGeometry()
+    scene.traverseVisible((o) => {
+      const m = o.material
+      if (
+        !o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences ||
+        dynamic.has(o) || o.name === 'CoffeeBreak_Radio' || Array.isArray(m) ||
+        !m.visible || m.side === T.BackSide || m.stencilWrite || depthMaterial(m) === m ||
+        o.matrixWorld.determinant() <= 0
+      ) return
+
+      const g = o.geometry
+      if (!g.boundingSphere) g.computeBoundingSphere()
+      if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.24) return
+
+      const offset = positions.length / 3
+      const attr = g.attributes.position
+      for (let i = 0; i < attr.count; i++) {
+        point.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld)
+        positions.push(point.x, point.y, point.z)
+      }
+      const end = Math.min(g.index?.count ?? attr.count, g.drawRange.start + g.drawRange.count)
+      for (let i = g.drawRange.start; i < end; i++) {
+        indices.push(offset + (g.index ? g.index.getX(i) : i))
+      }
+    })
+
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+    geometry.setIndex(indices)
+    return geometry
+  }
+
+  const geometry = buildOccluders()
+  // Bias away from the camera to tolerate rounding in world-space positions.
+  const solid = new T.MeshBasicMaterial({
+    colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 8,
+  })
+  const depthScene = new T.Scene()
+  depthScene.add(new T.Mesh(geometry, solid))
+
+  function renderFull() {
+    if (renderer.shadowMap.needsUpdate || !geometry.index?.count) {
+      return renderer.render(scene, camera)
+    }
+
+    const autoClear = renderer.autoClear
+    depthScene.background = scene.background
+    renderer.render(depthScene, camera)
+    try {
+      scene.background = null
+      renderer.autoClear = false
+      renderer.render(scene, camera)
+    } finally {
+      scene.background = depthScene.background
+      renderer.autoClear = autoClear
+    }
+  }
+
   const worldFromClip = new T.Matrix4()
   const quad = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -128,10 +195,13 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
   let image,
     lit,
     target,
-    valid = false
+    stage = 0,
+    valid = false,
+    depthValid = false
 
   function release() {
-    valid = false
+    stage = 0
+    valid = depthValid = false
     image?.dispose()
     lit?.dispose()
     lit = undefined
@@ -179,35 +249,39 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
     const current = daylight.amount.value
     const strength = daylight.uniforms.streak.value.w
 
-    daylight.uniforms.streak.value.w = 0
+    if (stage !== 0) daylight.uniforms.streak.value.w = 0
     worldFromClip.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
 
     try {
-      daylight.set(0)
-      renderer.render(scene, camera)
-      renderer.copyFramebufferToTexture(image)
-      daylight.set(1)
-      renderer.render(scene, camera)
-      renderer.copyFramebufferToTexture(lit)
-      // Preserve each surface's face culling and depth rules. A generic
-      // DoubleSide override turns the invisible back of Vista — Sakura into
-      // an occluder at the window. Keep the radio's animated key shader.
-      scene.traverseVisible((o) => {
-        if (o.isSprite || (o.isMesh && !Array.isArray(o.material) && !o.material.depthWrite)) {
-          hide(o)
-        } else if (o.isMesh && o.name !== 'CoffeeBreak_Radio') {
-          const original = o.material
+      // Show current lighting while rebuilding the two endpoints, one per frame.
+      // Both samplers read lit until image and lit belong to the same view.
+      if (stage) daylight.set(stage - 1)
+      renderFull()
+      renderer.copyFramebufferToTexture(stage === 1 ? image : lit)
+      stage++
+      quad.material.uniforms.image.value = stage === 3 ? image : lit
+      if (!depthValid) {
+        // Preserve each surface's face culling and depth rules. A generic
+        // DoubleSide override turns the invisible back of Vista — Sakura into
+        // an occluder at the window. Keep the radio's animated key shader.
+        scene.traverseVisible((o) => {
+          if (o.isSprite || (o.isMesh && !Array.isArray(o.material) && !o.material.depthWrite)) {
+            hide(o)
+          } else if (o.isMesh && o.name !== 'CoffeeBreak_Radio') {
+            const original = o.material
 
-          materials.set(o, original)
-          o.material = Array.isArray(original)
-            ? original.map(depthMaterial)
-            : depthMaterial(original)
-        }
-      })
-      scene.overrideMaterial = null
-      renderer.setRenderTarget(target)
-      renderer.render(scene, camera)
-      valid = true
+            materials.set(o, original)
+            o.material = Array.isArray(original)
+              ? original.map(depthMaterial)
+              : depthMaterial(original)
+          }
+        })
+        scene.overrideMaterial = null
+        renderer.setRenderTarget(target)
+        renderer.render(scene, camera)
+        depthValid = true
+      }
+      valid = stage === 3
     } finally {
       daylight.uniforms.streak.value.w = strength
       daylight.set(current)
@@ -220,8 +294,17 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
   }
 
   return {
+    renderFull,
     invalidate() {
+      stage = 0
+      valid = depthValid = false
+    },
+    invalidateLighting() {
+      stage = 0
       valid = false
+    },
+    state() {
+      return valid ? 'ready' : depthValid ? 'color-invalid' : 'invalid'
     },
     release,
     draw(mesh, dust, notes) {
@@ -248,6 +331,8 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
     },
     dispose() {
       release()
+      geometry.dispose()
+      solid.dispose()
       quad.geometry.dispose()
       quad.material.dispose()
 

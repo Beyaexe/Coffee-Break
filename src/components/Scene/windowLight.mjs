@@ -1,10 +1,29 @@
-import shadows from './orbitalShadows.json'
+import shadowUrl from './orbitalShadows.gzip.bin?url'
 import * as T from 'three'
-import depth from './orbitDepth.json'
+import depthUrl from './orbitDepth.gzip.bin?url'
+
+export function loadLightMaps(signal) {
+  async function read(url, size) {
+    const response = await fetch(url, { signal })
+    if (!response.ok) throw new Error('Light map HTTP ' + response.status)
+    // Gzip belongs to the asset, independent of HTTP Content-Encoding.
+    let bytes
+    if (response.body && typeof DecompressionStream === 'function') {
+      const decoded = response.body.pipeThrough(new DecompressionStream('gzip'))
+      bytes = new Uint8Array(await new Response(decoded).arrayBuffer())
+    } else {
+      const { gunzipSync } = await import('three/addons/libs/fflate.module.js')
+      bytes = gunzipSync(new Uint8Array(await response.arrayBuffer()))
+    }
+    if (bytes.length !== size) throw new Error('Invalid light map length')
+    return bytes
+  }
+
+  return Promise.all([read(depthUrl, 96 * 120 * 73), read(shadowUrl, 160 * 160 * 96)])
+}
 
 // First hit through the v027 window, 73 directions from dawn to dusk.
-function transmission() {
-  const pixels = Uint8Array.from(atob(depth), (c) => c.charCodeAt(0))
+function transmission(pixels) {
   const map = new T.Data3DTexture(pixels, 96, 120, 73)
 
   map.format = T.RedFormat
@@ -91,7 +110,7 @@ export const windowFill = `
 // Ganho lunar no celular. 1 restaura a luz original da janela e da órbita.
 const MOBILE_MOON_GAIN = 2.6
 
-export function createWindowLight(scene, camera, slices = 96, mobile = false) {
+export function createWindowLight(scene, camera, [depth, shadows], slices = 96, mobile = false) {
   const lamp = scene.children.find((o) => o.isRectAreaLight && o.name.includes('Crepúsculo'))
   const initial = lamp.intensity
   const tint = new T.Color(),
@@ -99,7 +118,7 @@ export function createWindowLight(scene, camera, slices = 96, mobile = false) {
     clear = new T.Color()
   const beam = new T.Color()
   const amount = { value: 0.9 }
-  const map = transmission()
+  const map = transmission(depth)
   const streak = { value: new T.Vector4(0, 0, 0, 0) }
   const orbit = { value: new T.Vector3() }
   const fade = { value: 0 }
@@ -628,7 +647,7 @@ export function createWindowLight(scene, camera, slices = 96, mobile = false) {
     ],
   ]
   const shadow = new T.DataArrayTexture(
-    Uint8Array.from(atob(shadows), (v) => v.charCodeAt(0)),
+    shadows,
     160,
     160,
     96,
@@ -862,7 +881,7 @@ export function createWindowLight(scene, camera, slices = 96, mobile = false) {
       mat.dispose()
       map.dispose()
     },
-    wrap(plants, invalidate) {
+    wrap(plants) {
       return {
         meshes: plants.meshes,
         get active() {
@@ -870,7 +889,6 @@ export function createWindowLight(scene, camera, slices = 96, mobile = false) {
         },
         setHour(hour) {
           update(hour)
-          invalidate()
         },
         visible() {
           const green = plants.visible()

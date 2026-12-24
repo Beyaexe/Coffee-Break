@@ -200,13 +200,59 @@ export function navigation({
     },
     capture,
   )
+  // OrbitControls applies each wheel step synchronously between our two listeners.
+  let easing
+  const fromPosition = c.position.clone(), fromTarget = ctl.target.clone()
+  let fromZoom
+  canvas.addEventListener('wheel', () => {
+    if (easing && easing.zoom === c.zoom) easing = undefined
+    fromPosition.copy(c.position)
+    fromTarget.copy(ctl.target)
+    fromZoom = c.zoom
+  }, capture)
+  canvas.addEventListener('wheel', () => {
+    if (reduced.matches || traveling() || !ctl.enabled || fromZoom === c.zoom) return
+    const goal = T.MathUtils.clamp(
+      ((easing?.zoom ?? fromZoom) * c.zoom) / fromZoom, ctl.minZoom, ctl.maxZoom,
+    )
+    const ratio = (1 / goal - 1 / fromZoom) / (1 / c.zoom - 1 / fromZoom)
+    easing = {
+      zoom: goal,
+      pos: fromPosition.clone().lerp(c.position, ratio),
+      target: fromTarget.clone().lerp(ctl.target, ratio),
+      time: performance.now(),
+    }
+    c.position.copy(fromPosition)
+    ctl.target.copy(fromTarget)
+    c.zoom = fromZoom
+    c.updateProjectionMatrix()
+    c.updateMatrixWorld()
+  }, { signal })
+  canvas.addEventListener('pointerdown', () => { easing = undefined }, capture)
   motion.camera({
-    active: traveling,
+    active: () => traveling() || !!easing,
     interacting: () => traveling() || pointers.size > 0 || performance.now() - lastWheel < 200,
     pause() {
       previous = undefined
     },
     advance(now) {
+      if (step) easing = undefined
+      if (easing) {
+        const t = Math.min(1, Math.max(0.04, (now - easing.time) / 125))
+        const a = 1 - (1 - t) ** 2
+        const z = Math.exp(T.MathUtils.lerp(Math.log(fromZoom), Math.log(easing.zoom), a))
+        const k = easing.zoom === fromZoom ? a : (1 / z - 1 / fromZoom) / (1 / easing.zoom - 1 / fromZoom)
+        c.position.lerpVectors(fromPosition, easing.pos, k)
+        ctl.target.lerpVectors(fromTarget, easing.target, k)
+        c.zoom = z
+        c.updateProjectionMatrix()
+        c.updateMatrixWorld()
+        if (t === 1) {
+          previousZoom = c.zoom
+          easing = undefined
+        }
+        return true
+      }
       if (!step) return false
       if (previous !== undefined) elapsed += now - previous
 

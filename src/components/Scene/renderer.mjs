@@ -1,3 +1,5 @@
+import { createRenderDiagnostics } from './renderDiagnostics.mjs'
+import { needsLightingCapture } from './lightingCadence.mjs'
 import { pantryInk, applyInk } from './pantry.mjs'
 import { installRadio } from './radio3d.mjs'
 import * as T from 'three'
@@ -8,7 +10,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { prepare } from './coffee.mjs'
 import rig from './rig.json'
 import { navigation, overviewZoom } from './navigation.mjs'
-import { createWindowLight, windowFill, strips } from './windowLight.mjs'
+import { loadLightMaps, createWindowLight, windowFill, strips } from './windowLight.mjs'
 import { withSakura } from './sakura.mjs'
 import { createFoliage } from './foliage.mjs'
 import { createBackdrop } from './backdrop.mjs'
@@ -113,16 +115,19 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
       return texture
     })
     .catch(() => null)
-  let bytes
+  let bytes, lightMaps
 
   try {
-    const response = await fetch(url, { signal })
+    const modelFile = fetch(url, { signal }).then((response) => {
+      if (!response.ok) throw Error('HTTP ' + response.status)
+      return response.arrayBuffer()
+    })
+    const files = await Promise.all([modelFile, loadLightMaps(signal)])
 
-    if (!response.ok) throw Error('HTTP ' + response.status)
-
-    bytes = await response.arrayBuffer()
+    bytes = files[0]
+    lightMaps = files[1]
   } catch (cause) {
-    throw failure('network', 'GLB download failed', cause)
+    throw failure('network', 'Scene download failed', cause)
   }
 
   checkContext()
@@ -174,6 +179,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   ctl.target.copy(target)
   ctl.update()
   ctl.enabled = false
+  let preview = false
   let closeDetail = false
   let eco = reduced
   let radioActive = !reduced && !mobile
@@ -201,6 +207,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     const rw = Math.max(1, Math.round(width * scale)),
       rh = Math.max(1, Math.round(height * scale))
 
+    preview = false
     if (canvas.width !== rw || canvas.height !== rh) r.setSize(rw, rh, false)
     // Em telas largas, ampliar o campo lateral sem cortar o topo ou a base.
     const aspect = width / height
@@ -890,7 +897,7 @@ void main(){
     filter.dispose()
     quad.traverse((o) => o.geometry?.dispose())
   })
-  const daylight = createWindowLight(scene, c, mobile ? 32 : 96, mobile)
+  const daylight = createWindowLight(scene, c, lightMaps, mobile ? 32 : 96, mobile)
 
   cleanup.push(daylight.dispose)
   const animations = createAnimations(signal)
@@ -898,7 +905,7 @@ void main(){
 
   animations.economy(eco)
   const plants = withSakura(createFoliage(root, c, canvas), root, c)
-  const foliage = daylight.wrap(plants, motion.invalidate)
+  const foliage = daylight.wrap(plants)
   const radio = receiver && installRadio(receiver, scene, c, canvas, signal, motion.invalidate)
   const rain = visitClimate() === 'rain-window' ? installRain(scene, mobile) : null
 
@@ -909,21 +916,32 @@ void main(){
     cleanup.push(rain.dispose)
   }
 
-  const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight, rain?.meshes)
+  const backdrop = createBackdrop(r, scene, c, foliage.meshes, daylight, rain?.meshes, batch.lod, reduced)
 
   cleanup.push(backdrop.dispose)
   let petals, discovery
-  let lastSceneChange = -Infinity
 
+  let lastChange = -Infinity
   function draw(ambientOnly = false) {
-    const now = performance.now()
-
-    if (!ambientOnly) lastSceneChange = now
     // Hysteresis avoids reallocating targets on every pinch frame.
     if (mobile && !eco && !reduced && !ambientOnly && (closeDetail ? c.zoom < 2.5 : c.zoom > 3.5)) {
       closeDetail = !closeDetail
       backdrop.release()
       fitStage()
+    }
+    if (!ambientOnly) lastChange = performance.now()
+    const sinceChange = performance.now() - lastChange
+    // Keep the mobile, recovery and low-motion profiles at their own budgets.
+    const next = !mobile && !reduced && !eco && animations.active && motion.interacting &&
+      sinceChange < 155 && (preview || c.zoom > 1.001)
+    if (next !== preview) {
+      preview = next
+      if (next) {
+        const ratio = Math.min(1, Math.sqrt(850000 / (canvas.width * canvas.height)))
+        r.setSize(Math.round(canvas.width * ratio), Math.round(canvas.height * ratio), false)
+      } else fitStage()
+      backdrop.invalidate()
+      ambientOnly = false
     }
     if (!ambientOnly) {
       c.updateMatrixWorld()
@@ -941,7 +959,10 @@ void main(){
     radio?.present()
     // Cache management is a presentation policy. The animation clock keeps
     // advancing irrespective of the cost or selection of these render passes.
-    const useCache = ambientOnly && enabled && !motion.interacting && now - lastSceneChange >= 200
+    // A held pointer can outlive the last actual camera change.
+
+    const useCache = !preview && ambientOnly && enabled && (!motion.interacting ||
+      sinceChange > 110)
 
     canvas.dataset.frame = useCache ? 'ambient' : 'scene'
 
@@ -959,7 +980,7 @@ void main(){
     batch.detail((r.domElement.width * c.zoom) / (c.right - c.left))
     orientLamps()
     r.info.reset()
-    r.render(scene, c)
+    backdrop.renderFull()
 
     if (!reduced) daylight.air(r)
   }
@@ -1002,10 +1023,19 @@ void main(){
   if (!submitted || !gl.drawingBufferWidth || !gl.drawingBufferHeight || error !== gl.NO_ERROR)
     throw failure('gpu', 'First frame failed, WebGL error ' + error)
 
+  const diagnostics = createRenderDiagnostics(r, canvas)
+  if (diagnostics) cleanup.push(diagnostics.dispose)
+
   function drawSafely(ambientOnly) {
     if (signal.aborted) return
     try {
-      draw(ambientOnly)
+      if (diagnostics) {
+        diagnostics.measure(() => draw(ambientOnly), {
+          interacting: motion.interacting,
+          zoom: c.zoom,
+          cache: backdrop.state(),
+        })
+      } else draw(ambientOnly)
 
       if (shaderFailed) throw failure('gpu', 'Shader compilation failed during draw')
     } catch (error) {
@@ -1066,6 +1096,8 @@ void main(){
     }
   }
 
+  let lightingHour
+
   return Object.assign(controls, {
     radioActive: setRadioActive,
     rainModal(open) {
@@ -1075,10 +1107,16 @@ void main(){
       discovery.visit('About')
       motion.invalidate()
     },
-    setHour(hour) {
+    setHour(hour, immediate = false) {
+      if (!needsLightingCapture(lightingHour, hour, immediate)) return
+      lightingHour = hour
       radio?.hour(hour)
       rain?.hour(hour)
       foliage.setHour(hour)
+      // The active animation loop redraws with the existing camera and depth.
+      // Economy and reduced motion still need an explicit frame.
+      backdrop.invalidateLighting()
+      if (!animations.active) motion.invalidate()
     },
   })
 }
