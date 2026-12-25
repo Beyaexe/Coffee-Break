@@ -199,7 +199,30 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
     valid = false,
     depthValid = false
 
+  // Retain at most the other mobile resolution. Rebuild its contents on every swap.
+  let spare
+
+  function switchResolution() {
+    stage = 0
+    valid = depthValid = false
+    const previous = target ? { image, lit, target } : undefined
+
+    image = spare?.image
+    lit = spare?.lit
+    target = spare?.target
+    spare = previous
+    quad.material.uniforms.lit.value = lit ?? null
+    quad.material.uniforms.image.value = image ?? null
+    quad.material.uniforms.depth.value = target?.depthTexture ?? null
+  }
+
   function release() {
+    if (spare) {
+      spare.image.dispose()
+      spare.lit.dispose()
+      spare.target.dispose()
+      spare = undefined
+    }
     stage = 0
     valid = depthValid = false
     image?.dispose()
@@ -215,7 +238,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
     const { width, height } = renderer.domElement
 
     if (!target || target.width !== width || target.height !== height) {
-      release()
+      if (target) release()
       lit = new T.FramebufferTexture(width, height)
       quad.material.uniforms.lit.value = lit
       image = new T.FramebufferTexture(width, height)
@@ -342,6 +365,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
       return valid ? 'ready' : depthValid ? 'color-invalid' : 'invalid'
     },
     release,
+    switchResolution,
     draw(mesh, dust, notes) {
       if (!valid) capture(mesh, dust, notes)
 

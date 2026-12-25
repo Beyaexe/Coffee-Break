@@ -209,9 +209,13 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
   let eco = reduced
   let radioActive = !reduced && !mobile
 
+  let lastWidth = 0, lastHeight = 0
   function fitStage() {
     const width = Math.max(1, canvas.clientWidth),
       height = Math.max(1, canvas.clientHeight)
+    if (mobile && lastWidth && (lastWidth !== width || lastHeight !== height)) backdrop.release()
+    lastWidth = width
+    lastHeight = height
     const compact = mobile || Math.min(width, height) <= 600
     // Economy stops idle draws. Only WebGL recovery has a separate pixel cap.
     const limit = compact ? 1080 : 1920
@@ -958,7 +962,8 @@ void main(){
     // Hysteresis avoids reallocating targets on every pinch frame.
     if (mobile && !reduced && !ambientOnly && (closeDetail ? c.zoom < 2.5 : c.zoom > 3.5)) {
       closeDetail = !closeDetail
-      backdrop.release()
+      if (!radioActive) backdrop.switchResolution()
+      else backdrop.release()
       fitStage()
     }
     if (!ambientOnly) lastChange = performance.now()
