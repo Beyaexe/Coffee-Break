@@ -152,6 +152,10 @@ export function navigation({
     angle: new T.Spherical().setFromVector3(c.position.clone().sub(ctl.target)),
   })
   const home = state()
+  // Bound manual navigation in world space, independently of zoom and orbit.
+  const shopBounds = new T.Box3().setFromObject(root)
+  const boundedFocus = new T.Vector3()
+  const manualArea = new T.Box3()
   let origin = home,
     active = null
   const { invalidate } = motion
@@ -396,7 +400,7 @@ export function navigation({
   function go(name) {
     // Fechar o menu recupera a vista exata, inclusive após um deslocamento manual.
     if (name === 'DailySpecials' || name === 'CoffeeBreak_Radio')
-      beforeMenu = { section: active, view: state() }
+      beforeMenu = { section: active, view: { ...state(), preset: null } }
     if (!name && (active === 'DailySpecials' || active === 'CoffeeBreak_Radio') && beforeMenu) {
       active = beforeMenu.section
       select(active)
@@ -582,6 +586,18 @@ export function navigation({
 
       shift.subVectors(home.focus, ctl.target).multiplyScalar(weight)
       ctl.target.add(shift)
+      c.position.add(shift)
+      c.updateMatrixWorld()
+    }
+
+    // Reserve some space around the focus in overview, then allow close inspection.
+    const inset = Math.min(1.2, ((c.top - c.bottom) * 0.20) / c.zoom)
+
+    manualArea.copy(shopBounds).expandByScalar(-inset)
+    if (!traveling() && !manualArea.containsPoint(ctl.target)) {
+      manualArea.clampPoint(ctl.target, boundedFocus)
+      shift.subVectors(boundedFocus, ctl.target)
+      ctl.target.copy(boundedFocus)
       c.position.add(shift)
       c.updateMatrixWorld()
     }
