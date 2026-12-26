@@ -22,11 +22,11 @@ const stories: Record<Locale, Record<Category, Omit<Story, 'category'>>> = {
       subtitle: 'ANIMES & MANGÁS',
       paragraphs: [
         'Assisto animes há muito, muito tempo. Lembro de acompanhar semanalmente as reviravoltas de Shingeki no Kyojin e a Guerra Ninja no mangá de Naruto, com direito a teorias e especulações no Facebook. Bons tempos.',
-        'Gosto de um pouco de tudo: shounen, ficção científica, suspense... Romance também, embora não assista tanto. Isekai eu costumo passar longe. Ler mangás é um hábito menos frequente, com exceção de One Piece, que ainda não acabou (e tenho minhas dúvidas se um dia vai acabar) e há o perigo iminente de tomar spoilers.',
+        'Gosto de um pouco de tudo: shōnen, sci-fi, suspense... Romance também, embora não assista tanto. Isekai eu costumo passar longe. Ler mangás é um hábito menos frequente, com exceção de One Piece, que ainda não acabou (e tenho minhas dúvidas se um dia vai acabar) e há o perigo iminente de tomar spoilers.',
         'Meus queridinhos do momento são Frieren, Jujutsu Kaisen e, em primeiro lugar, One Piece.',
       ],
       favorites: ['One Piece'],
-      note: "One Piece me ensina muito sobre a vida e acabou contribuindo para que eu me tornasse uma pessoa melhor em diversos aspectos. Sou muito grato por isso. Admiro a forma como 'Oda' retrata a liberdade, o respeito às diferenças/diversidade e a importância de fazer o bem, mesmo quando não há nada a ganhar com isso.",
+      note: "One Piece ainda me ensina muito sobre a vida e acabou contribuindo para que eu me tornasse uma pessoa melhor em diversos aspectos. Sou muito grato por isso. Admiro a forma como 'Oda' retrata a liberdade, o respeito às diferenças/diversidades e a importância de fazer o bem, mesmo quando não há nada a ganhar com isso.\n\nDesde 2012, quando comecei a assistir, Shanks é o meu personagem favorito.",
     },
     Gaming: {
       title: 'Um mundo por descobrir',
@@ -65,7 +65,7 @@ const stories: Record<Locale, Record<Category, Omit<Story, 'category'>>> = {
         'My current favorites are Frieren, Jujutsu Kaisen, and, in first place, One Piece.',
       ],
       favorites: ['One Piece'],
-      note: "One Piece teaches me a lot about life, and it's helped me become a better person in quite a few ways. I'm really grateful for that. I admire the way Oda writes about freedom, respect for differences and diversity, and the importance of doing good even when there's nothing in it for you.",
+      note: "One Piece teaches me a lot about life, and it's helped me become a better person in quite a few ways. I'm really grateful for that. I admire the way Oda writes about freedom, respect for differences and diversity, and the importance of doing good even when there's nothing in it for you.\n\nSince 2012, when I started watching, Shanks has been my favorite character.",
     },
     Gaming: {
       title: 'A World to Discover',
@@ -104,7 +104,7 @@ const stories: Record<Locale, Record<Category, Omit<Story, 'category'>>> = {
         '最近のお気に入りは『葬送のフリーレン』と『呪術廻戦』、そして堂々の一位は『ONE PIECE』です。',
       ],
       favorites: ['ONE PIECE'],
-      note: '『ONE PIECE』からは人生についてたくさんのことを学びました。いろんな面で、前より少しはいい人間になれたのも、この作品のおかげです。本当に感謝しています。自由や、人それぞれの違いと多様性を尊重すること、見返りがなくても人のためにいいことをする大切さを、尾田先生がどう描くか。その描き方が大好きです。',
+      note: '『ONE PIECE』からは人生についてたくさんのことを学びました。いろんな面で、前より少しはいい人間になれたのも、この作品のおかげです。本当に感謝しています。自由や、人それぞれの違いと多様性を尊重すること、見返りがなくても人のためにいいことをする大切さを、尾田先生がどう描くか。その描き方が大好きです。\n\n2012年に見始めて以来、シャンクスは私の一番好きなキャラクターです。',
     },
     Gaming: {
       title: 'まだ見ぬ世界へ',

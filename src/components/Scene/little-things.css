@@ -10,6 +10,7 @@ dialog.little-things-reader.gaming-reader[open] {
   --story-wash: #7c805229;
 }
 
+dialog.little-things-reader.anime-reader[open],
 dialog.little-things-reader.cinema-reader[open] {
   --story-accent: #b6c9ab;
   --story-wash: #637d6c30;

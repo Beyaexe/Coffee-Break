@@ -146,16 +146,15 @@ export default function NativeRadio({
 }) {
   const [bar, show] = useState(false)
   const open = bar || focused
+  const launcher = useRef<HTMLButtonElement>(null)
   const focusAfterReturn = useRef(false)
   const close = () => {
     dialog.current?.close()
+    focusAfterReturn.current = true
     show(false)
     setList(false)
 
-    if (focused) {
-      focusAfterReturn.current = true
-      onReturn()
-    }
+    if (focused) onReturn()
   }
   const [list, setList] = useState(false)
   const [queue, setQueue] = useState(() =>
@@ -325,8 +324,13 @@ export default function NativeRadio({
   }, [ready])
   useEffect(() => {
     if (focusAfterReturn.current && !open && visible) {
-      focusAfterReturn.current = false
-      document.querySelector<HTMLButtonElement>('.radio-launch')?.focus({ preventScroll: true })
+      // Wait for the scene panel to finish restoring its own focus.
+      const frame = requestAnimationFrame(() => {
+        focusAfterReturn.current = false
+        if (!document.querySelector('dialog[open]')) launcher.current?.focus({ preventScroll: true })
+      })
+
+      return () => cancelAnimationFrame(frame)
     }
     const el = dialog.current
 
@@ -348,8 +352,9 @@ export default function NativeRadio({
   return (
     <>
       <button
+        ref={launcher}
         className="radio-launch"
-        aria-label={t[9] + ' · ' + status + (base ? ' · ' + track.artist : '')}
+        aria-label={'Classic Radio · ' + t[9] + ' · ' + status + (base ? ' · ' + track.artist : '')}
         aria-haspopup="dialog"
         onClick={() => {
           setList(false)

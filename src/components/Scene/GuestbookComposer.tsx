@@ -50,6 +50,11 @@ export default function GuestbookComposer({
   received: () => void
 }) {
   const t = guestbookCopy[locale]
+  const hints = {
+    'pt-BR': { shortenName: 'Encurte o nome para até 60 caracteres.', name: 'Nome de até 60 caracteres.', required: 'Preencha este campo com algo além de espaços.', shorten: 'Encurte a mensagem.' },
+    en: { shortenName: 'Shorten the name to 60 characters or fewer.', name: 'Name up to 60 characters.', required: 'Enter more than just spaces.', shorten: 'Shorten the message.' },
+    ja: { shortenName: '名前を60文字以内に短くしてください。', name: '名前は60文字以内です。', required: '空白以外の文字を入力してください。', shorten: 'メッセージを短くしてください。' },
+  }[locale]
   const [name, setName] = useState('')
   const [nameColor, setNameColor] = useState(0)
   const [body, setBody] = useState('')
@@ -210,11 +215,16 @@ export default function GuestbookComposer({
 
   useEffect(() => () => pending.current?.abort('guestbook_closed'), [])
 
+  const [nameBlurred, setNameBlurred] = useState(false)
+  const [bodyBlurred, setBodyBlurred] = useState(false)
   const cleanName = name.trim().normalize('NFC')
   const cleanBody = body.trim().normalize('NFC')
   const nameValid = valid(cleanName, 60, 1024)
   const bodyValid = valid(cleanBody, 450, 16384)
   const bodyCount = count(cleanBody, 450)
+
+  const nameError = !nameValid && (nameBlurred || name.length > 0)
+  const bodyError = !bodyValid && (bodyBlurred || body.length > 0)
 
   function restartVerification() {
     setToken('')
@@ -300,10 +310,15 @@ export default function GuestbookComposer({
           maxLength={1024}
           required
           disabled={sending}
-          aria-invalid={name.length > 0 && !nameValid}
+          aria-invalid={nameError}
+          aria-describedby="guestbook-name-hint"
+          onBlur={() => setNameBlurred(true)}
           onChange={(event) => setName(event.target.value)}
         />
       </label>
+      <small id="guestbook-name-hint" className={nameError ? 'guestbook-limit' : 'guestbook-hint'} aria-live="polite">
+        {nameError ? (cleanName ? hints.shortenName : hints.required) : hints.name}
+      </small>
       <fieldset className="guestbook-colors" disabled={sending}>
         <legend className="guestbook-color-label">{t.nameColor}</legend>
         <div className="guestbook-swatches">
@@ -330,16 +345,18 @@ export default function GuestbookComposer({
           value={body}
           required
           disabled={sending}
-          aria-invalid={body.length > 0 && !bodyValid}
+          aria-invalid={bodyError}
+          onBlur={() => setBodyBlurred(true)}
           aria-describedby="guestbook-count"
           onChange={(event) => setBody(event.target.value)}
         />
       </label>
       <small
         id="guestbook-count"
-        className={bodyCount > 450 && segmenter ? 'guestbook-limit' : 'guestbook-count'}
+        className={bodyError ? 'guestbook-limit' : 'guestbook-count'}
       >
         {bodyCount > 450 ? '450+' : bodyCount} / 450
+        <span aria-live="polite">{bodyError && ' · ' + (cleanBody ? hints.shorten : hints.required)}</span>
       </small>
       <div className="guestbook-verification" ref={host} aria-label={t.verificationLabel} />
       {verificationFailed ? (

@@ -156,8 +156,40 @@ export function adminPage() {
         return response.json()
       }
 
+      function bindValidation(textarea) {
+        textarea.addEventListener('input', () => {
+          if (textarea.hasAttribute('aria-invalid') && textarea.value.trim()) {
+            textarea.removeAttribute('aria-invalid')
+            textarea.removeAttribute('aria-describedby')
+            status.textContent = ''
+          }
+        })
+      }
+
       function card(message) {
         const article = document.createElement('article')
+
+        article.dataset.messageId = message.id
+
+        async function refreshAfterAction(button, trigger = button) {
+          const index = Array.from(list.children).indexOf(article)
+          if (index < 0) return
+          const label = trigger.textContent
+
+          await load(false)
+          if (document.activeElement !== document.body && document.activeElement !== button) return
+
+          const cards = Array.from(list.children)
+          const current = cards.find((item) => item.dataset.messageId === String(message.id))
+          const next = current || cards[Math.min(index, cards.length - 1)]
+          const same = current && Array.from(current.querySelectorAll('button')).find(
+            (item) => item.textContent === label,
+          )
+
+          const destination = same || next?.querySelector('button:enabled') || reload
+
+          destination.focus()
+        }
 
         article.append(
           element('h2', message.name + (message.is_owner ? ' · Autor' : '')),
@@ -199,7 +231,7 @@ export function adminPage() {
 
             try {
               await task()
-              await load(false)
+              await refreshAfterAction(button)
             } catch (err) {
               status.textContent = err.message
               buttons.forEach((item) => (item.disabled = false))
@@ -235,6 +267,7 @@ export function adminPage() {
             const textarea = document.createElement('textarea')
 
             textarea.value = message.body
+            bindValidation(textarea)
             label.append(textarea)
             article.append(label)
             textarea.focus()
@@ -243,7 +276,10 @@ export function adminPage() {
             article.append(save)
             save.addEventListener('click', async () => {
               if (!textarea.value.trim()) {
+                textarea.setAttribute('aria-invalid', 'true')
+                textarea.setAttribute('aria-describedby', 'status')
                 status.textContent = 'Escreva uma resposta.'
+                textarea.focus()
 
                 return
               }
@@ -255,7 +291,7 @@ export function adminPage() {
                   body: textarea.value,
                   expectedBody: message.body,
                 })
-                await load(false)
+                await refreshAfterAction(save, edit)
               } catch (err) {
                 status.textContent = err.message
                 save.disabled = false
@@ -272,6 +308,7 @@ export function adminPage() {
             const label = element('label', 'Sua resposta')
             const textarea = document.createElement('textarea')
 
+            bindValidation(textarea)
             label.append(textarea)
             article.append(label)
             textarea.focus()
@@ -280,7 +317,10 @@ export function adminPage() {
             article.append(send)
             send.addEventListener('click', async () => {
               if (!textarea.value.trim()) {
+                textarea.setAttribute('aria-invalid', 'true')
+                textarea.setAttribute('aria-describedby', 'status')
                 status.textContent = 'Escreva uma resposta.'
+                textarea.focus()
 
                 return
               }
@@ -291,7 +331,7 @@ export function adminPage() {
                 await api('/admin/messages/' + message.id + '/replies', 'POST', {
                   body: textarea.value,
                 })
-                await load(false)
+                await refreshAfterAction(send, reply)
               } catch (err) {
                 status.textContent = err.message
                 send.disabled = false
@@ -316,6 +356,7 @@ export function adminPage() {
           cursor = null
           list.replaceChildren()
         }
+
         try {
           const params = new URLSearchParams({ status: filter.value })
 

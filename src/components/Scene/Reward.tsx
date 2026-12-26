@@ -22,6 +22,13 @@ export default function Reward({ locale, change, close, progress, onRedeemed }: 
   onRedeemed: () => void
 }) {
   const t = rewardCopy[locale]
+  const hints = {
+    'pt-BR': { email: 'Informe um e-mail válido, como nome@dominio.com.', request: 'Escreva seu pedido, sem deixar apenas espaços.' },
+    en: { email: 'Enter a valid email, such as name@example.com.', request: 'Write a request using more than just spaces.' },
+    ja: { email: '有効なメールアドレスを入力してください（例：name@example.com）。', request: '空白以外の文字でお願いを書いてください。' },
+  }[locale]
+  const [emailBlurred, setEmailBlurred] = useState(false)
+  const [requestBlurred, setRequestBlurred] = useState(false)
   const { browserId, found, redeemed } = progress
   const [email, setEmail] = useState('')
   const [body, setBody] = useState('')
@@ -36,6 +43,8 @@ export default function Reward({ locale, change, close, progress, onRedeemed }: 
   const pending = useRef<AbortController | null>(null)
   const emailValid = validEmail && validRewardEmail(email.trim())
   const bodyValid = Boolean(body.trim())
+  const emailError = !emailValid && (emailBlurred || email.length > 0)
+  const requestError = !bodyValid && (requestBlurred || body.length > 0)
 
   useEffect(() => {
     if (redeemed) return
@@ -124,11 +133,16 @@ export default function Reward({ locale, change, close, progress, onRedeemed }: 
       ) : (
         <form className="reward-form" onSubmit={submit}>
           <label>{t.email}<input type="email" autoComplete="email" required maxLength={254}
-            aria-invalid={email.length > 0 && !emailValid} value={email} disabled={sending}
+            aria-invalid={emailError} aria-describedby={emailError ? 'reward-email-error' : undefined}
+            onBlur={() => setEmailBlurred(true)} value={email} disabled={sending}
             onChange={(event) => { setEmail(event.target.value); setValidEmail(event.target.validity.valid) }}
             placeholder="you@example.com" /></label>
+          <small id="reward-email-error" role="status" className="reward-error">{emailError && hints.email}</small>
           <label>{t.request}<textarea required rows={4} maxLength={rewardRequestLimit} value={body}
+            aria-invalid={requestError} aria-describedby={requestError ? 'reward-request-error' : undefined}
+            onBlur={() => setRequestBlurred(true)}
             disabled={sending} onChange={(event) => setBody(event.target.value)} placeholder={t.placeholder} /></label>
+          <small id="reward-request-error" role="status" className="reward-error">{requestError && hints.request}</small>
           <small className="reward-privacy">{t.privacy}</small>
           {eligible && <div className="reward-verification" ref={host} />}
           {!failure && !verificationError && !sending && (!eligible || !token) && (

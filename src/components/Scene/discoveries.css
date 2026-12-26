@@ -69,6 +69,7 @@ button.reward-step:hover { background: #e1b37e35; }
 .reward-content .reward-preview { color: #e8caa0; font-size: 0.82rem; margin: 0; }
 .reward-privacy { color: #c6b9aa; font-size: 0.78rem; line-height: 1.4; }
 .reward-verification { min-width: 0; max-width: 100%; }
+.reward-form > small:empty { display: none; }
 .reward-error { color: #ffbf9a; font-size: 0.86rem; }
 .reward-error p { margin: 0 0 4px; }
 .reward-error button { color: #f4d19d; text-decoration: underline; }
