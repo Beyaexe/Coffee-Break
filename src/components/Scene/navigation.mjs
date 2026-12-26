@@ -169,15 +169,6 @@ export function navigation({
 
   const traveling = () => Boolean(step)
   const pointers = new Set()
-  let touchMoved = false
-  canvas.addEventListener(
-    'pointermove',
-    (event) => {
-      if (event.pointerType === 'touch' && pointers.has(event.pointerId)) touchMoved = true
-    },
-    capture,
-  )
-
   let lastWheel = -Infinity
 
   canvas.addEventListener(
@@ -191,7 +182,6 @@ export function navigation({
     'pointerup',
     (event) => {
       pointers.delete(event.pointerId)
-      if (!pointers.size) touchMoved = false
     },
     capture,
   )
@@ -199,14 +189,10 @@ export function navigation({
     'pointercancel',
     (event) => {
       pointers.delete(event.pointerId)
-      if (!pointers.size) touchMoved = false
     },
     capture,
   )
-  window.addEventListener('blur', () => {
-    pointers.clear()
-    touchMoved = false
-  }, { signal })
+  window.addEventListener('blur', () => pointers.clear(), { signal })
   canvas.addEventListener(
     'wheel',
     () => {
@@ -243,15 +229,15 @@ export function navigation({
     c.updateMatrixWorld()
   }, { signal })
   canvas.addEventListener('pointerdown', () => { easing = undefined }, capture)
+  let flushTouch
   motion.camera({
     active: () => traveling() || !!easing,
-    touchMoved: () => touchMoved,
     interacting: () => traveling() || pointers.size > 0 || performance.now() - lastWheel < 200,
     pause() {
       previous = undefined
     },
     advance(now) {
-      touchMoved = false
+      flushTouch?.()
       if (step) easing = undefined
       if (easing) {
         const t = Math.min(1, Math.max(0.04, (now - easing.time) / 125))
@@ -508,7 +494,7 @@ export function navigation({
   let tap = null
   // Run after takeControl in capture, before the native OrbitControls handlers.
   if (touchProfile === 'map') {
-    installMapTouch(canvas, c, ctl, signal, (event) => {
+    flushTouch = installMapTouch(canvas, c, ctl, signal, (event) => {
       tap = null
       completed = event
     })

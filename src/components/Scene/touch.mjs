@@ -174,4 +174,6 @@ export function installMapTouch(canvas, camera, controls, signal, complete) {
   window.addEventListener('blur', cancel, { signal })
   document.addEventListener('visibilitychange', cancel, { signal })
   signal.addEventListener('abort', cancel, { once: true })
+
+  return flush
 }
