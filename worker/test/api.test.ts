@@ -655,3 +655,59 @@ test('100+ and reply cursor on ties ignore undated rows', async () => {
   expect(cursor).toBe('')
   expect(seen).toEqual(ids.sort())
 })
+
+async function visit(path: string, cursor?: string) {
+  const response = await request(path + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''))
+  expect(response.status).toBe(200)
+  return await response.json() as { messages: {id:string, reply_count?: number}[], nextCursor: string | null }
+}
+
+test('live replies: approval, cascade across cursor and empty tail', async () => {
+  const root = addMessage(null, published)
+  const path = '/messages/' + root + '/replies'
+  const ids = Array.from({length: 21}, () => addMessage(root, published)).sort()
+  const boundary = ids[19]!
+  const child = ids[20]!
+  db.query('UPDATE messages SET parent_id=? WHERE id=?').run(boundary,child)
+  const pending = addMessage(root, null, 'pending')
+  const count = async () => (await visit('/messages')).messages[0]?.reply_count
+  const first = await visit(path)
+  expect(first.messages.map(m => m.id)).toEqual(ids.slice(0,20))
+  expect(await count()).toBe(21)
+  const cursor = first.nextCursor!
+  expect(cursor).toBeTruthy()
+  expect((await review(pending,'approved','pending')).status).toBe(200)
+  expect((await visit(path,cursor)).messages.map(m=>m.id)).toEqual([child,pending])
+  expect(await count()).toBe(22)
+  expect((await review(boundary,'rejected','approved')).status).toBe(200)
+  const tail = await visit(path,cursor)
+  expect(tail.messages.map(m => m.id)).toEqual([pending])
+  expect(tail.nextCursor).toBeNull()
+  expect(await count()).toBe(20)
+  const fresh = await visit(path)
+  expect(fresh.messages.map(m=>m.id)).toEqual([...ids.slice(0,19),pending])
+  expect(fresh.nextCursor).toBeNull()
+  expect((await review(pending,'rejected','approved')).status).toBe(200)
+  const empty = await visit(path,cursor)
+  expect(empty.messages).toHaveLength(0)
+  expect(empty.nextCursor).toBeNull()
+  expect(await count()).toBe(19)
+  expect((await visit(path)).messages.map(m=>m.id)).toEqual(ids.slice(0,19))
+  expect((await review(root,'rejected','approved')).status).toBe(200)
+  expect((await request(path+'?cursor='+encodeURIComponent(cursor))).status).toBe(404)
+  expect(await publicRows()).toHaveLength(0)
+})
+
+test('live roots: new approval precedes the cursor and removed boundary stays usable',async()=>{
+  const ids = Array.from({length:21},()=>addMessage(null,published)).sort().reverse()
+  const pending = addMessage(null,null,'pending')
+  const first = await visit('/messages')
+  expect(first.messages.map(m=>m.id)).toEqual(ids.slice(0,20))
+  expect((await review(pending,'approved','pending')).status).toBe(200)
+  expect((await review(ids[19]!,'rejected','approved')).status).toBe(200)
+  const tail = await visit('/messages',first.nextCursor!)
+  expect(tail.messages.map(m=>m.id)).toEqual(ids.slice(20))
+  const fresh = await visit('/messages')
+  expect(fresh.messages.map(m=>m.id)).toEqual([pending,...ids.slice(0,19)])
+  expect((await visit('/messages',fresh.nextCursor!)).messages).toEqual(tail.messages)
+})

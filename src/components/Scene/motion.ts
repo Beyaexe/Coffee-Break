@@ -3,6 +3,7 @@ import type { createAnimations } from './animation'
 type CameraMotion = {
   active: () => boolean
   interacting: () => boolean
+  touchMoved: () => boolean
   advance: (now: number) => boolean
   pause: () => void
 }
@@ -31,9 +32,9 @@ export function createMotion(
   }
 
   function tick(now: number) {
-    // Throttle presentation uniformly on mobile. Skipped refreshes are included
-    // in the independent animation and camera timestamps at the next sample.
-    if (!mobile || now - lastDraw >= 32) {
+    // Only moving fingers need a faster response. Keep idle animation at 30 fps.
+    const interval = mobile && camera?.touchMoved() ? 15.5 : 32
+    if (!mobile || now - lastDraw >= interval) {
       const cameraChanged = camera?.advance(now) ?? false
       const animated = animations.sample(now)
       const sceneChanged = dirty || cameraChanged

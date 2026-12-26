@@ -169,6 +169,15 @@ export function navigation({
 
   const traveling = () => Boolean(step)
   const pointers = new Set()
+  let touchMoved = false
+  canvas.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType === 'touch' && pointers.has(event.pointerId)) touchMoved = true
+    },
+    capture,
+  )
+
   let lastWheel = -Infinity
 
   canvas.addEventListener(
@@ -182,6 +191,7 @@ export function navigation({
     'pointerup',
     (event) => {
       pointers.delete(event.pointerId)
+      if (!pointers.size) touchMoved = false
     },
     capture,
   )
@@ -189,10 +199,14 @@ export function navigation({
     'pointercancel',
     (event) => {
       pointers.delete(event.pointerId)
+      if (!pointers.size) touchMoved = false
     },
     capture,
   )
-  window.addEventListener('blur', () => pointers.clear(), { signal })
+  window.addEventListener('blur', () => {
+    pointers.clear()
+    touchMoved = false
+  }, { signal })
   canvas.addEventListener(
     'wheel',
     () => {
@@ -231,11 +245,13 @@ export function navigation({
   canvas.addEventListener('pointerdown', () => { easing = undefined }, capture)
   motion.camera({
     active: () => traveling() || !!easing,
+    touchMoved: () => touchMoved,
     interacting: () => traveling() || pointers.size > 0 || performance.now() - lastWheel < 200,
     pause() {
       previous = undefined
     },
     advance(now) {
+      touchMoved = false
       if (step) easing = undefined
       if (easing) {
         const t = Math.min(1, Math.max(0.04, (now - easing.time) / 125))

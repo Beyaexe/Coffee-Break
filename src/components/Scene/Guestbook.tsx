@@ -241,7 +241,9 @@ export default function Guestbook({ locale }: { locale: Locale }) {
             {t.loading}
           </p>
         ) : page.messages.length === 0 ? (
-          <p className="guestbook-state">{root ? t.emptyThread : t.empty}</p>
+          <p className="guestbook-state">
+            {cursors.length > 1 ? t.emptyPage : root ? t.emptyThread : t.empty}
+          </p>
         ) : (
           page.messages.map((message) => (
             <Note
