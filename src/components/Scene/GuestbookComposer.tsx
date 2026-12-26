@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Locale } from './profile'
+import { feedbackProps, holdFormFocus } from './formFeedback'
 import { guestbookCopy } from './guestbookCopy'
 import { GuestbookError, submitMessage, turnstileSiteKey, type Message } from './guestbookApi'
 import { loadTurnstile, type Turnstile } from './turnstile'
@@ -41,13 +42,15 @@ type Failure =
 export default function GuestbookComposer({
   locale,
   parent,
+  focusOnOpen,
   close,
   received,
 }: {
   locale: Locale
   parent: Message | null
+  focusOnOpen: boolean
   close: () => void
-  received: () => void
+  received: (focus: boolean) => void
 }) {
   const t = guestbookCopy[locale]
   const hints = {
@@ -62,6 +65,7 @@ export default function GuestbookComposer({
   const [verificationFailed, failVerification] = useState(false)
   const [verificationDiagnostic, setVerificationDiagnostic] = useState('')
   const [verificationAttempt, retryVerification] = useState(0)
+  const [focusResult, setFocusResult] = useState(false)
   const [sending, setSending] = useState(false)
   const [failure, setFailure] = useState<Failure>()
   const [sendDiagnostic, setSendDiagnostic] = useState('')
@@ -245,7 +249,9 @@ export default function GuestbookComposer({
     const controller = new AbortController()
 
     pending.current = controller
+    const ownsFocus = holdFormFocus(event.currentTarget)
     setSending(true)
+    setFocusResult(false)
     setFailure(undefined)
     setSendDiagnostic('')
     const timeout = window.setTimeout(() => controller.abort('timeout'), 15000)
@@ -263,10 +269,11 @@ export default function GuestbookComposer({
         controller.signal,
       )
 
-      if (!controller.signal.aborted) received()
+      if (!controller.signal.aborted) received(ownsFocus())
     } catch (error) {
       if (controller.signal.aborted && controller.signal.reason !== 'timeout') return
 
+      setFocusResult(ownsFocus())
       const code = error instanceof GuestbookError ? error.code : ''
 
       setSendDiagnostic(
@@ -297,13 +304,19 @@ export default function GuestbookComposer({
   }
 
   return (
-    <form className="guestbook-composer" onSubmit={send}>
+    <form
+      className="guestbook-composer"
+      tabIndex={-1}
+      aria-label={sending ? t.sending : parent ? t.reply : t.write}
+      onSubmit={send}
+    >
       <h2>{parent ? `${t.replyingTo} ${parent.name}` : t.write}</h2>
       <p className="guestbook-hint">{t.moderation}</p>
       <label>
         {t.name}
         <input
           style={{ color: guestbookPalette[nameColor] }}
+          autoFocus={focusOnOpen}
           autoComplete="nickname"
           placeholder={t.namePlaceholder}
           value={name}
@@ -367,7 +380,10 @@ export default function GuestbookComposer({
               {t.diagnostic}: {verificationDiagnostic}
             </small>
           )}
-          <button type="button" onClick={restartVerification}>
+          <button type="button" onClick={(event) => {
+            event.currentTarget.form?.querySelector('textarea')?.focus()
+            restartVerification()
+          }}>
             {t.verifyRetry}
           </button>
         </div>
@@ -380,8 +396,8 @@ export default function GuestbookComposer({
         )
       )}
       {failure && (
-        <div role="alert" className="guestbook-error">
-          <p>{t[failure]}</p>
+        <div className="guestbook-error" {...feedbackProps(focusResult, 'alert', 'guestbook-send-error')}>
+          <p id="guestbook-send-error">{t[failure]}</p>
           {sendDiagnostic && (
             <small className="guestbook-diagnostic">
               {t.diagnostic}: {sendDiagnostic}

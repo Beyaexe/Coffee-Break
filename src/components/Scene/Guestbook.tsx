@@ -10,6 +10,7 @@ import {
   type MessagePage,
 } from './guestbookApi'
 import GuestbookComposer from './GuestbookComposer'
+import { feedbackProps } from './formFeedback'
 import { guestbookNameColor } from '../../../shared/guestbookPalette'
 import './guestbook.css'
 
@@ -76,7 +77,10 @@ export default function Guestbook({ locale }: { locale: Locale }) {
   const visibleRoot = root && page ? (page.root ?? root) : null
   const cursor = cursors.at(-1) ?? null
   const canWrite = Boolean(guestbookApi && turnstileSiteKey)
-  const composerAnchor = useRef<HTMLDivElement>(null)
+  const [focusComposer, setFocusComposer] = useState(false)
+  const [focusReceipt, setFocusReceipt] = useState(false)
+  const opener = useRef<HTMLButtonElement | null>(null)
+  const rootReply = useRef<HTMLButtonElement>(null)
   const listAnchor = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -95,7 +99,10 @@ export default function Guestbook({ locale }: { locale: Locale }) {
       try {
         const data = await getMessages(rootId, cursor, controller.signal)
 
-        if (active && !controller.signal.aborted) setPage(data)
+        if (active && !controller.signal.aborted) {
+          setFocusComposer(document.activeElement === listAnchor.current)
+          setPage(data)
+        }
       } catch (error) {
         if (active && (!controller.signal.aborted || timedOut)) {
           setFailed(
@@ -120,11 +127,17 @@ export default function Guestbook({ locale }: { locale: Locale }) {
     }
   }, [rootId, cursor, revision])
 
-  useEffect(() => {
-    if (composer !== undefined) composerAnchor.current?.scrollIntoView({ block: 'nearest' })
-  }, [composer, visibleRoot])
+  function cancelWrite() {
+    const button = opener.current
+    setComposer(undefined)
+    requestAnimationFrame(() => {
+      const target = button?.isConnected ? button : rootReply.current
+      if (target && document.activeElement === document.body) target.focus()
+    })
+  }
 
   function resetPage() {
+    listAnchor.current?.focus({ preventScroll: true })
     setPage(null)
     setFailed(false)
   }
@@ -160,8 +173,10 @@ export default function Guestbook({ locale }: { locale: Locale }) {
     listAnchor.current?.scrollIntoView({ block: 'start' })
   }
 
-  function write(parent: Message | null) {
+  function write(parent: Message | null, button: HTMLButtonElement) {
+    opener.current = button
     setReceived(false)
+    setFocusComposer(true)
     setComposer(parent)
   }
 
@@ -188,7 +203,7 @@ export default function Guestbook({ locale }: { locale: Locale }) {
             <button
               className="guestbook-primary"
               disabled={!canWrite || composer !== undefined}
-              onClick={() => write(null)}
+              onClick={(e) => write(null, e.currentTarget)}
             >
               {t.write}
             </button>
@@ -205,31 +220,43 @@ export default function Guestbook({ locale }: { locale: Locale }) {
       )}
       {visibleRoot && (
         <Note message={visibleRoot} formatPublishedAt={formatPublishedAt} t={t}>
-          <button disabled={!canWrite || composer !== undefined} onClick={() => write(visibleRoot)}>
+          <button
+            ref={rootReply}
+            disabled={!canWrite || composer !== undefined}
+            onClick={(e) => write(visibleRoot, e.currentTarget)}
+          >
             {t.reply}
           </button>
         </Note>
       )}
       {received && (
-        <div role="status" className="guestbook-received">
-          {t.received}
+        <div className="guestbook-received" {...feedbackProps(focusReceipt, 'status', 'guestbook-confirmation')}>
+          <span id="guestbook-confirmation">{t.received}</span>
         </div>
       )}
       {composer !== undefined && (!root || visibleRoot) && (
-        <div ref={composerAnchor}>
-          <GuestbookComposer
-            key={composer?.id ?? 'new'}
-            locale={locale}
-            parent={composer}
-            close={() => setComposer(undefined)}
-            received={() => {
-              setComposer(undefined)
-              setReceived(true)
-            }}
-          />
-        </div>
+        <GuestbookComposer
+          key={composer?.id ?? 'new'}
+          locale={locale}
+          parent={composer}
+          focusOnOpen={focusComposer}
+          close={cancelWrite}
+          received={(focus) => {
+            setFocusReceipt(focus)
+            setComposer(undefined)
+            setReceived(true)
+          }}
+        />
       )}
-      <div ref={listAnchor} className="guestbook-list" aria-busy={!page && !failed}>
+      <div role="status" className="guestbook-announcement" aria-atomic="true">
+        {page && t.pageSummary(cursors.length, page.messages.length)}
+      </div>
+      <div
+        ref={listAnchor}
+        tabIndex={-1}
+        className="guestbook-list"
+        aria-busy={!page && !failed}
+      >
         {root && <h2>{t.replies}</h2>}
         {failed ? (
           <div role="alert" className="guestbook-state">
@@ -262,7 +289,7 @@ export default function Guestbook({ locale }: { locale: Locale }) {
               {root ? (
                 <button
                   disabled={!canWrite || composer !== undefined}
-                  onClick={() => write(message)}
+                  onClick={(e) => write(message, e.currentTarget)}
                 >
                   {t.reply}
                 </button>
@@ -274,7 +301,10 @@ export default function Guestbook({ locale }: { locale: Locale }) {
                   </button>
                   <button
                     disabled={!canWrite || composer !== undefined}
-                    onClick={() => openThread(message, true)}
+                    onClick={(e) => {
+                      opener.current = e.currentTarget
+                      openThread(message, true)
+                    }}
                   >
                     {t.reply}
                   </button>

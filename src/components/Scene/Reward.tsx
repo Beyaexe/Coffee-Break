@@ -6,6 +6,7 @@ import { redeemReward, synchronizeReward } from './rewardApi'
 import type { Discoveries } from './storyDiscovery'
 import Panel from './Panel'
 import type { Locale } from './profile'
+import { feedbackProps, holdFormFocus } from './formFeedback'
 import './discoveries.css'
 
 const rewardCopy = {
@@ -38,6 +39,7 @@ export default function Reward({ locale, change, close, progress, onRedeemed }: 
   const [attempt, setAttempt] = useState(0)
   const [verificationError, setVerificationError] = useState(false)
   const [failure, setFailure] = useState<'failure' | 'limit'>()
+  const [focusResult, setFocusResult] = useState(false)
   const [sending, setSending] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | null>(null)
@@ -103,14 +105,20 @@ export default function Reward({ locale, change, close, progress, onRedeemed }: 
     if (pending.current || redeemed || !eligible || !emailValid || !bodyValid || !token) return
     const controller = new AbortController()
     pending.current = controller
+    const ownsFocus = holdFormFocus(event.currentTarget)
     setSending(true)
+    setFocusResult(false)
     setFailure(undefined)
     const timeout = window.setTimeout(() => controller.abort('timeout'), 15000)
     try {
       await redeemReward(browserId, email.trim(), body.trim(), token, controller.signal)
-      if (!controller.signal.aborted) onRedeemed()
+      if (!controller.signal.aborted) {
+        setFocusResult(ownsFocus())
+        onRedeemed()
+      }
     } catch (error) {
       if (controller.signal.aborted && controller.signal.reason !== 'timeout') return
+      setFocusResult(ownsFocus())
       retry()
       setFailure(error instanceof GuestbookError && error.status === 429 ? 'limit' : 'failure')
     } finally {
@@ -127,11 +135,11 @@ export default function Reward({ locale, change, close, progress, onRedeemed }: 
       <p className="reward-quote">{t.quote}</p>
       <p>{t.body}</p>
       {redeemed ? (
-        <div className="reward-received" role="status">
-          <h2>{t.received}</h2><p>{t.thanks}</p>
+        <div className="reward-received" {...feedbackProps(focusResult, 'status', 'reward-confirmation')}>
+          <h2 id="reward-confirmation">{t.received}</h2><p>{t.thanks}</p>
         </div>
       ) : (
-        <form className="reward-form" onSubmit={submit}>
+        <form className="reward-form" tabIndex={-1} aria-label={sending ? t.sending : t.title} onSubmit={submit}>
           <label>{t.email}<input type="email" autoComplete="email" required maxLength={254}
             aria-invalid={emailError} aria-describedby={emailError ? 'reward-email-error' : undefined}
             onBlur={() => setEmailBlurred(true)} value={email} disabled={sending}
@@ -148,9 +156,14 @@ export default function Reward({ locale, change, close, progress, onRedeemed }: 
           {!failure && !verificationError && !sending && (!eligible || !token) && (
             <p className="reward-preview" role="status">{eligible ? t.verification : t.checking}</p>
           )}
-          {(failure || verificationError) && <div className="reward-error" role="alert">
-            <p>{t[failure ?? 'failure']}</p>
-            <button type="button" onClick={retry} disabled={sending}>{t.retry}</button>
+          {(failure || verificationError) && <div className="reward-error"
+            {...feedbackProps(focusResult, 'alert', 'reward-send-error')}>
+            <p id="reward-send-error">{t[failure ?? 'failure']}</p>
+            <button type="button" onClick={(event) => {
+              event.currentTarget.form?.querySelector<HTMLInputElement>('input[type=email]')?.focus()
+              setFocusResult(false)
+              retry()
+            }} disabled={sending}>{t.retry}</button>
           </div>}
           <button className="reward-redeem" type="submit" disabled={sending || !eligible || !token || !emailValid || !bodyValid}>
             {sending ? t.sending : t.redeem} <span aria-hidden="true">↗</span>
