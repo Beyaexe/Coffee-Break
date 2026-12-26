@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Locale } from './profile'
 import { guestbookCopy } from './guestbookCopy'
 import {
@@ -17,13 +17,13 @@ type Labels = (typeof guestbookCopy)['pt-BR']
 
 function Note({
   message,
-  locale,
+  formatPublishedAt,
   t,
   parent,
   children,
 }: {
   message: Message
-  locale: Locale
+  formatPublishedAt: (publishedAt: string) => string
   t: Labels
   parent?: Message
   children?: React.ReactNode
@@ -36,7 +36,7 @@ function Note({
           {Boolean(message.is_owner) && <span className="guestbook-owner">{t.owner}</span>}
         </strong>
         <time dateTime={message.published_at}>
-          {new Date(message.published_at).toLocaleDateString(locale)}
+          {formatPublishedAt(message.published_at)}
         </time>
       </div>
       {parent && (
@@ -52,6 +52,19 @@ function Note({
 
 export default function Guestbook({ locale }: { locale: Locale }) {
   const t = guestbookCopy[locale]
+  const formatPublishedAt = useMemo(() => {
+    const date = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+    const time = new Intl.DateTimeFormat(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+
+    return (publishedAt: string) => {
+      const published = new Date(publishedAt)
+      return `${date.format(published)} ${time.format(published)}`
+    }
+  }, [locale])
   const [root, setRoot] = useState<Message | null>(null)
   const [cursors, setCursors] = useState<Array<string | null>>([null])
   const [page, setPage] = useState<MessagePage | null>(null)
@@ -191,7 +204,7 @@ export default function Guestbook({ locale }: { locale: Locale }) {
         </p>
       )}
       {visibleRoot && (
-        <Note message={visibleRoot} locale={locale} t={t}>
+        <Note message={visibleRoot} formatPublishedAt={formatPublishedAt} t={t}>
           <button disabled={!canWrite || composer !== undefined} onClick={() => write(visibleRoot)}>
             {t.reply}
           </button>
@@ -234,7 +247,7 @@ export default function Guestbook({ locale }: { locale: Locale }) {
             <Note
               key={message.id}
               message={message}
-              locale={locale}
+              formatPublishedAt={formatPublishedAt}
               t={t}
               parent={
                 root

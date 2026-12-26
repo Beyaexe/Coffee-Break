@@ -146,11 +146,16 @@ export default function NativeRadio({
 }) {
   const [bar, show] = useState(false)
   const open = bar || focused
+  const focusAfterReturn = useRef(false)
   const close = () => {
+    dialog.current?.close()
     show(false)
     setList(false)
 
-    if (focused) onReturn()
+    if (focused) {
+      focusAfterReturn.current = true
+      onReturn()
+    }
   }
   const [list, setList] = useState(false)
   const [queue, setQueue] = useState(() =>
@@ -319,6 +324,10 @@ export default function NativeRadio({
     if (ready) actions.current.start()
   }, [ready])
   useEffect(() => {
+    if (focusAfterReturn.current && !open && visible) {
+      focusAfterReturn.current = false
+      document.querySelector<HTMLButtonElement>('.radio-launch')?.focus({ preventScroll: true })
+    }
     const el = dialog.current
 
     if (!el || !open || !visible) return

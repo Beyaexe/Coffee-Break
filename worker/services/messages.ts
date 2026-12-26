@@ -24,7 +24,7 @@ function page<T extends Row>(rows: T[], date: 'published_at' | 'created_at', roo
 export async function listRoots(env: Env, [date, id]: Cursor) {
   const result = await env.DB.prepare(
     `SELECT ${publicFields},
-    (SELECT count(*) FROM (SELECT 1 FROM messages r WHERE r.root_id = m.id AND r.status = 'approved' AND r.parent_id IS NOT NULL LIMIT 101)) AS reply_count
+    (SELECT count(*) FROM (SELECT 1 FROM messages r WHERE r.root_id = m.id AND r.status = 'approved' AND r.parent_id IS NOT NULL AND r.published_at IS NOT NULL LIMIT 101)) AS reply_count
     FROM messages m WHERE m.parent_id IS NULL AND m.status = 'approved' AND m.published_at IS NOT NULL
     ${date ? 'AND (m.published_at, m.id) < (?, ?)' : ''}
     ORDER BY m.published_at DESC, m.id DESC LIMIT ?`,

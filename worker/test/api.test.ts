@@ -605,3 +605,53 @@ test('reward content is accessible only with its private token, acknowledgement 
   expect(db.query('SELECT email, body FROM reward_claims').get()).toEqual({ email: null, body: null })
   expect(await (await request('/reward/progress', 'POST', { browserId })).json()).toEqual({ eligible: true, redeemed: true })
 })
+
+const published = '2026-12-25T23:19:00.000Z'
+function addMessage(root: string | null, date: string | null, status = 'approved') {
+  const id = crypto.randomUUID()
+  db.query(`INSERT INTO messages(id,name,body,status,parent_id,root_id,submission_id,created_at,published_at)
+    VALUES(?,?,?,?,?,?,?,?,?)`).run(id,'Teste','Resposta',status,root,root,crypto.randomUUID(),published,date)
+  return id
+}
+
+test('NULL publication alone must not increment the public count', async () => {
+  const root = addMessage(null, published)
+  addMessage(root, null)
+  expect(await publicRows('/messages/' + root + '/replies')).toEqual([])
+  expect((await publicRows())[0].reply_count).toBe(0)
+})
+
+test('count follows publication, withdrawal of date and moderation status', async () => {
+  const root = addMessage(null, published)
+  const reply = addMessage(root, null)
+  addMessage(root, published, 'pending')
+  addMessage(root, published, 'rejected')
+  const visible = addMessage(root, published)
+  for (const date of [published, null]) {
+    db.query('UPDATE messages SET published_at = ? WHERE id = ?').run(date, reply)
+    const ids = (await publicRows('/messages/' + root + '/replies')).map(row => row.id)
+    expect(ids.sort()).toEqual((date ? [visible, reply] : [visible]).sort())
+    expect((await publicRows())[0].reply_count).toBe(ids.length)
+  }
+})
+
+test('100+ and reply cursor on ties ignore undated rows', async () => {
+  const root = addMessage(null, published)
+  addMessage(root, null)
+  const ids = Array.from({length:100}, () => addMessage(root, published))
+  expect((await publicRows())[0].reply_count).toBe(100)
+  ids.push(addMessage(root, published), addMessage(root, published))
+  expect((await publicRows())[0].reply_count).toBe(101)
+  const seen: string[] = []
+  let cursor = ''
+  for (const size of [20,20,20,20,20,2]) {
+    const res = await request('/messages/' + root + '/replies' + cursor)
+    expect(res.status).toBe(200)
+    const page = await res.json()
+    expect(page.messages).toHaveLength(size)
+    seen.push(...page.messages.map((row: {id:string}) => row.id))
+    cursor = page.nextCursor ? '?cursor=' + encodeURIComponent(page.nextCursor) : ''
+  }
+  expect(cursor).toBe('')
+  expect(seen).toEqual(ids.sort())
+})

@@ -8,9 +8,13 @@ function localHour(timestamp = Date.now()) {
   return now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600
 }
 
+function isNight(hour: number) {
+  return hour < 6 || hour >= 18
+}
+
 export function usePeriod(cafe?: Cafe) {
   const [inverted, setInverted] = useState(false)
-  const [hour, setHour] = useState(localHour)
+  const [night, setNight] = useState(() => isNight(localHour()))
 
   useEffect(() => {
     if (!cafe) return
@@ -33,7 +37,7 @@ export function usePeriod(cafe?: Cafe) {
 
         currentCafe.setHour(current, firstSync)
         firstSync = false
-        setHour(current)
+        setNight(isNight(current))
         setAmbienceHour(current)
         lastSample = sample
       }
@@ -54,5 +58,5 @@ export function usePeriod(cafe?: Cafe) {
     }
   }, [cafe, inverted])
 
-  return { inverted, night: hour < 6 || hour >= 18, toggle: () => setInverted((value) => !value) }
+  return { inverted, night, toggle: () => setInverted((value) => !value) }
 }

@@ -273,7 +273,7 @@ export function createBackdrop(renderer, scene, camera, foliage, daylight, weath
       group.children.push(item)
     })
     try {
-      renderer.compile(quad, camera, scene)
+      renderer.compile(quad, camera)
       renderer.setRenderTarget(target)
       renderer.compile(group, camera, scene)
     } finally {
