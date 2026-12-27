@@ -6,7 +6,7 @@ Meu portfólio fica em uma cafeteria 3D. Modelei no Blender o lugar onde eu gost
 
 Explore os objetos que brilham ou abra o **Menu** para ir direto ao que procura. Cada seção visitada ganha uma marca de giz na lousa. Você pode voltar a qualquer uma delas, mesmo depois que o brilho desaparecer.
 
-O currículo está disponível em **português, inglês e japonês**. Use o seletor no Menu ou no topo de uma seção para trocar de idioma sem sair da leitura. O site começa em português e guarda sua escolha no navegador quando o armazenamento está disponível.
+O currículo está disponível em **português, espanhol latino-americano, inglês e japonês**. Use o seletor no Menu ou no topo de uma seção para trocar de idioma sem sair da leitura. O site começa em português e guarda sua escolha no navegador quando o armazenamento está disponível.
 
 ## Um café a qualquer hora
 
@@ -171,9 +171,9 @@ Comece por **Sobre mim** e **Contato**. Com `bun run dev` em execução, salve a
 
 | O que você quer mudar | Arquivo | O que procurar |
 | --- | --- | --- |
-| Apresentação e contatos | [profile.ts](src/components/Scene/profile.ts) | Edite `contacts` para trocar LinkedIn, GitHub e e-mail. Em `copy`, atualize `About` e `contactIntro` nos três idiomas. |
+| Apresentação e contatos | [profile.ts](src/components/Scene/profile.ts) | Edite `contacts` para trocar LinkedIn, GitHub e e-mail. Em `copy`, atualize `About` e `contactIntro` nos quatro idiomas. |
 | Nome, cidade e habilidades | [Resume.tsx](src/components/Scene/Resume.tsx) | Procure pelo nome e pela cidade exibidos em **Contato**. Revise também as tecnologias e descrições de **Habilidades**. |
-| Experiência e formação | [timeline.ts](src/components/Scene/timeline.ts) | Atualize `Experience` e `Education`, incluindo datas, instituições e links. A função `tr` recebe os textos em português, inglês e japonês, nessa ordem. |
+| Experiência e formação | [timeline.ts](src/components/Scene/timeline.ts) | Atualize `Experience` e `Education`, incluindo datas, instituições e links. A função `tr` recebe os textos em português, espanhol latino-americano, inglês e japonês, nessa ordem. |
 | Projetos | [Projects.tsx](src/components/Scene/Projects.tsx) | Troque os títulos, anos, imagens, descrições, ferramentas, contribuições e links para os sites e repositórios. |
 | Histórias e recompensa | [littleThingsContent.ts](src/components/Scene/littleThingsContent.ts) e [Reward.tsx](src/components/Scene/Reward.tsx) | Personalize as três histórias e o convite que aparece ao concluir as descobertas. Revise o que você deseja oferecer antes de ativar o resgate. |
 | Título e ícone da aba | [index.html](index.html) e [favicon.svg](public/favicon.svg) | Edite `<title>` e substitua o ícone pelo seu. |
@@ -181,7 +181,7 @@ Comece por **Sobre mim** e **Contato**. Com `bun run dev` em execução, salve a
 
 ### Antes de publicar sua versão
 
-- Confira os textos em português (`pt-BR`), inglês (`en`) e japonês (`ja`). Abra **Formação**, **Projetos** e **Contato** e teste cada link.
+- Confira os textos em português (`pt-BR`), espanhol latino-americano (`es-419`), inglês (`en`) e japonês (`ja`). Abra **Formação**, **Projetos** e **Contato** e teste cada link.
 - Revise as imagens, os arquivos para download e os links do README, inclusive o endereço da demonstração no topo.
 - Configure seus próprios serviços seguindo o [guia de configuração](#configuração-dos-serviços). O [arquivo de exemplo](.env.example) vem com os campos vazios. Se for usar apenas a cafeteria e o currículo, pode pular essa configuração.
 - Execute `bun run lint`, `bun run build` e `bun run preview`. Confira a versão final em uma janela estreita e outra larga.
@@ -202,7 +202,7 @@ A rádio usa o player de áudio do navegador. As músicas e capas vêm do Cloudf
 
 ### Descobertas e recompensa
 
-*Little Things About Me* reúne três histórias escondidas, cada uma com seu próprio diálogo em português, inglês e japonês. Objetos do mesmo tema compartilham uma categoria. O contador aparece após a primeira descoberta, pode ser recolhido e salva o estado no navegador. A recompensa abre ao fechar a última história e pode ser reaberta pelo contador.
+*Little Things About Me* reúne três histórias escondidas, cada uma com seu próprio diálogo em português, espanhol latino-americano, inglês e japonês. Objetos do mesmo tema compartilham uma categoria. O contador aparece após a primeira descoberta, pode ser recolhido e salva o estado no navegador. A recompensa abre ao fechar a última história e pode ser reaberta pelo contador.
 
 O Guestbook e a recompensa usam o mesmo Cloudflare Worker, D1 e widget Turnstile, com ações de verificação separadas. O Worker registra as descobertas por identificador anônimo do navegador, valida o formato dos campos e o Turnstile e aceita um resgate por identificador. Há limites por rota e um teto diário para a recompensa. A API pública retorna apenas o estado do resgate. O e-mail e o pedido ficam em uma fila acessível por uma rota privada e autenticada.
 

@@ -55,6 +55,47 @@ const stories: Record<Locale, Record<Category, Omit<Story, 'category'>>> = {
       ],
     },
   },
+  'es-419': {
+    Anime: {
+      title: 'Más allá de la Grand Line',
+      subtitle: 'ANIME Y MANGA',
+      paragraphs: [
+        'Llevo muchísimo tiempo viendo anime. Recuerdo que cada semana seguía los giros de la trama de Shingeki no Kyojin y la Guerra Ninja en el manga de Naruto, con teorías y especulaciones en Facebook y todo. Qué buenos tiempos.',
+        'Me gusta un poco de todo: shōnen, ciencia ficción, suspenso… También el romance, aunque no lo veo tan seguido. Del isekai suelo mantenerme bien lejos. Leo manga con menos frecuencia, salvo One Piece, que todavía no termina (y tengo mis dudas de que algún día termine). Además, siempre está el peligro de que me cuenten lo que pasa antes de que lo lea.',
+        'Mis favoritos del momento son Frieren, Jujutsu Kaisen y, en primer lugar, One Piece.',
+      ],
+      favorites: ['One Piece'],
+      note: `One Piece todavía me enseña mucho sobre la vida y me ha ayudado a ser mejor persona en muchos sentidos. Estoy muy agradecido por eso. Admiro cómo Oda retrata la libertad, el respeto por las diferencias y la diversidad, y la importancia de hacer el bien, incluso cuando no hay nada que ganar a cambio.
+
+Desde que empecé a ver la serie en 2012, Shanks es mi personaje favorito.`,
+    },
+    Gaming: {
+      title: 'Un mundo por descubrir',
+      subtitle: 'VIDEOJUEGOS',
+      paragraphs: [
+        'Me apasionan los videojuegos. Muchísimo. Llevo tanto tiempo jugando que ya se me mezclan los recuerdos. No sé si mi primera consola fue una Mega Drive o una Nintendo 64. En cualquier caso, me encantan las dos y extraño mucho esa época.',
+        'Sinceramente, creo que he jugado de todo, y bastante. Acción, disparos en primera persona, terror, estrategia, simulación y mucho más. Pero, sin lugar a dudas, mi género favorito es el RPG. Si tuviera más tiempo libre, todavía dedicaría buena parte de mis contadas horas de vida a jugar.',
+        'Hoy, además de jugar, también disfruto imaginar nuevos juegos, programar sus mecánicas y explorar cómo se crean esos mundos.',
+      ],
+      favorites: ['The Elder Scrolls V: Skyrim'],
+      note: '¿Sabes eso de lo que parece que nunca te vas a cansar? En mi caso es Skyrim. Llenar el juego de mods y empezar de cero nunca pierde la gracia. Juego desde los 12 años y no tengo idea de cuántas horas llevo. Seguro que ya pasé de las 3000, y por mucho.',
+    },
+    Cinema: {
+      title: 'El séptimo arte',
+      subtitle: 'CINE',
+      paragraphs: [
+        'Siempre que haya algo decente en cartelera, creo que voy al cine al menos dos veces al mes. Es una de esas cosas que no me molesta hacer solo y, a veces, hasta lo prefiero.',
+        'Al igual que con el anime y los videojuegos, me gustan muchísimas cosas, pero mi género favorito es el terror (aunque creo que está en decadencia). No recuerdo cuál fue la primera película que vi de niño, aunque tengo algunos recuerdos vagos. Debe de ser algo común en mi generación. Lo que sí recuerdo muy bien es el miedo terrible que le tenía a Chucky.',
+        'Me encanta ver análisis de las películas que me gustaron y, sobre todo, esa sensación de descubrir una nueva película favorita. Es dopamina pura. Aunque elegir una sola es bastante complicado.',
+      ],
+      favorites: ['¿Qué le digo a la gente? El padrino.', '¿La verdad? Karate Kid (2010).'],
+      note: [
+        'No tengo mucha costumbre de leer, aunque me gusta escribir. En parte se debe a que me cuesta imaginar lo que el autor tenía en mente al construir una historia. No me gusta tener que imaginármelo.',
+        'En el cine, en cambio, puedo apreciar todo eso de la forma que para mí es ideal: los escenarios, la caracterización de los personajes, la atmósfera, la banda sonora, la energía de cada escena. Me gusta cómo todos esos elementos se unen para contar una historia exactamente como sus creadores quisieron contarla. Por eso el cine es mi forma de arte favorita.',
+        'Y ya que estamos, te invito a que me presentes mi próxima película favorita.',
+      ],
+    },
+  },
   en: {
     Anime: {
       title: 'Beyond the Grand Line',

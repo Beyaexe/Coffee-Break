@@ -157,7 +157,7 @@ export async function mountCafe(canvas, status, select, signal, reduced = false,
     canvas.getContext('webgl2', { antialias }) ??
     canvas.getContext('webgl2', { antialias: false })
 
-  if (!context) throw Error('Ative o WebGL 2 para visitar a cafeteria.')
+  if (!context) throw Error('WebGL 2 unavailable')
 
   const stencil = !!context.getContextAttributes()?.stencil
   const r = new T.WebGLRenderer({ canvas, context, antialias, stencil })

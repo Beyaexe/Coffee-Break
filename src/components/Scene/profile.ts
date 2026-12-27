@@ -13,7 +13,7 @@ export const ids = [
   'Contact',
   'Guestbook',
 ] as const
-export const locales = ['pt-BR', 'en', 'ja'] as const
+export const locales = ['pt-BR', 'es-419', 'en', 'ja'] as const
 
 export type Locale = (typeof locales)[number]
 
@@ -40,6 +40,8 @@ export const copy = {
     email: 'E-mail',
     canvas: 'Cafeteria 3D. Arraste para explorar ou use o Menu.',
     retry: 'Tentar de novo',
+    diagnostic: 'Diagnóstico',
+    contextLost: 'O navegador perdeu o contexto gráfico e não informou a causa.',
     status: {
       starting: 'Preparando a cafeteria…',
       downloading: 'Baixando a cena 3D…',
@@ -59,6 +61,50 @@ Minha experiência abrange engenharia de software, desenvolvimento back-end e fu
 Atuei no desenvolvimento de soluções para o mercado financeiro e de criptoativos, plataformas SaaS e sistemas baseados em agentes de inteligência artificial, da análise de requisitos à implementação e evolução das soluções.
 
 Se você chegou até aqui, fique à vontade para entrar em contato! Será um prazer trocar ideias, conversar sobre tecnologia ou simplesmente conhecer novas pessoas.`,
+  },
+  'es-419': {
+    labels: [
+      'Sobre mí',
+      'Experiencia',
+      'Formación',
+      'Habilidades',
+      'Idiomas',
+      'Proyectos',
+      'Contacto',
+      'Libro de visitas',
+    ],
+    guestbookLoading: 'Abriendo el libro de visitas…',
+    menu: 'Menú',
+    close: 'Cerrar',
+    back: 'Volver a la vista anterior',
+    overview: 'Vista general',
+    eco: 'Ahorro',
+    language: 'Idioma de la interfaz',
+    contactIntro: 'Puedes contactarme por cualquiera de estos medios:',
+    email: 'Correo',
+    canvas: 'Cafetería 3D. Arrastra para explorar o usa el Menú.',
+    retry: 'Reintentar',
+    diagnostic: 'Diagnóstico',
+    contextLost: 'El navegador perdió el contexto gráfico y no indicó la causa.',
+    status: {
+      starting: 'Preparando la cafetería…',
+      downloading: 'Descargando la escena 3D…',
+      loading: 'Preparando el ambiente…',
+      lighting: 'Ajustando las luces…',
+      recovering: 'Recuperando la escena 3D… Puedes consultar mi currículum desde el Menú.',
+      network: 'No se pudieron descargar los archivos de la escena. Revisa tu conexión.',
+      init: 'No se pudo iniciar la escena 3D. Comprueba que tu navegador sea compatible con WebGL 2.',
+      load: 'No se pudo leer o preparar el modelo 3D.',
+      gpu: 'Error gráfico. Inténtalo de nuevo o consulta mi currículum desde el Menú.',
+    },
+    About: `👋 ¡Hola!
+
+Soy analista de sistemas y desarrollador de software. Me gradué en Análisis y Desarrollo de Sistemas en la Universidade Cruzeiro do Sul.
+
+Tengo experiencia en ingeniería de software, desarrollo back-end y full stack, arquitectura e integración de sistemas, seguridad de aplicaciones, modelado de datos, automatización de procesos e inteligencia artificial aplicada.
+He desarrollado soluciones para los mercados financiero y de criptoactivos, plataformas SaaS y sistemas basados en agentes de inteligencia artificial. He participado en todas las etapas, desde el análisis de requisitos hasta la implementación y la mejora continua de estas soluciones.
+
+Si llegaste hasta aquí, ¡no dudes en escribirme! Será un gusto intercambiar ideas, hablar de tecnología o simplemente conocer gente nueva.`,
   },
   en: {
     labels: [
@@ -82,6 +128,8 @@ Se você chegou até aqui, fique à vontade para entrar em contato! Será um pra
     email: 'Email',
     canvas: '3D coffee shop. Drag to explore or use the menu.',
     retry: 'Try again',
+    diagnostic: 'Diagnostics',
+    contextLost: 'Graphics context lost. The browser did not report a cause.',
     status: {
       starting: 'Preparing the café…',
       downloading: 'Downloading the 3D scene…',
@@ -124,6 +172,8 @@ If you’ve made it this far, feel free to get in touch! I’d love to exchange 
     email: 'メール',
     canvas: '3Dのカフェです。ドラッグして見回すか、メニューをお使いください。',
     retry: '再試行',
+    diagnostic: '診断',
+    contextLost: '描画コンテキストが失われました。原因は不明です。',
     status: {
       starting: 'カフェを準備中…',
       downloading: '3Dシーンをダウンロード中…',

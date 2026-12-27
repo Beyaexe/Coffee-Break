@@ -80,7 +80,7 @@ export default function Panel({
           >
             {locales.map((l, i) => (
               <option key={l} lang={l} value={l}>
-                {['Português', 'English', '日本語'][i]}
+                {['Português', 'Español', 'English', '日本語'][i]}
               </option>
             ))}
           </select>

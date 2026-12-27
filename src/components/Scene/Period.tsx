@@ -9,6 +9,13 @@ const labels = {
     'Alternar para o dia',
     'Alternar para a noite',
   ],
+  'es-419': [
+    'Día',
+    'Noche',
+    'Volver al horario automático',
+    'Cambiar al día',
+    'Cambiar a la noche',
+  ],
   en: ['Day', 'Night', 'Return to automatic time', 'Switch to day', 'Switch to night'],
   ja: ['昼', '夜', '自動設定に戻す', '昼に切り替える', '夜に切り替える'],
 }

@@ -24,6 +24,22 @@ const labels = {
     'Carregando…',
     'Rádio indisponível: endereço de mídia não configurado.',
   ],
+  'es-419': [
+    'Reproducir',
+    'Pausar',
+    'Siguiente pista',
+    'Cerrar',
+    'Error de audio. Inténtalo de nuevo.',
+    'Pista anterior',
+    'Aleatorio',
+    'Cola de reproducción',
+    'Posición de la canción',
+    'Abrir la radio',
+    'Volver al reproductor',
+    'Abrir la lista de reproducción',
+    'Cargando…',
+    'Radio no disponible. Falta configurar la dirección de los archivos de audio.',
+  ],
   en: [
     'Play',
     'Pause',
@@ -180,6 +196,7 @@ export default function NativeRadio({
   })
   const order = useRef(queue)
   const t = labels[locale]
+  const station = locale === 'es-419' ? 'Radio clásica' : 'Classic Radio'
   const track = tracks[queue[cursor]]
   const visible = ready && !hidden
 
@@ -354,7 +371,7 @@ export default function NativeRadio({
       <button
         ref={launcher}
         className="radio-launch"
-        aria-label={'Classic Radio · ' + t[9] + ' · ' + status + (base ? ' · ' + track.artist : '')}
+        aria-label={station + ' · ' + t[9] + ' · ' + status + (base ? ' · ' + track.artist : '')}
         aria-haspopup="dialog"
         onClick={() => {
           setList(false)
@@ -363,7 +380,7 @@ export default function NativeRadio({
       >
         {icon(playing ? 'wave' : 'play')}
         <span>
-          <b>Classic Radio</b>
+          <b>{station}</b>
           <small>{status}</small>
         </span>
       </button>
@@ -404,7 +421,7 @@ export default function NativeRadio({
           ) : (
             <div className="station-body">
               <div className="station-name">
-                {list ? t[7] : 'Classic Radio'} · {cursor + 1} / {queue.length}
+                {list ? t[7] : station} · {cursor + 1} / {queue.length}
               </div>
               {list ? (
                 <div className="station-list">
@@ -493,7 +510,7 @@ export default function NativeRadio({
             <Mute locale={locale} />
             {base && (
               <span>
-                <i data-live={playing} /> ON AIR · 87.5 FM
+                <i data-live={playing} /> {locale === 'es-419' ? 'AL AIRE' : 'ON AIR'} · 87.5 FM
               </span>
             )}
             <a

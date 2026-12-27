@@ -5,6 +5,7 @@ import './discoveries.css'
 
 const labels = {
   'pt-BR': { title: 'Little Things About Me', found: (count: number) => `Você descobriu ${count} de 4 etapas ocultas.`, names: ['Anime', 'Games', 'Cinema'], reward: 'Reward', open: 'Abrir recompensa', minimize: 'Minimizar descobertas', expand: 'Expandir descobertas' },
+  'es-419': { title: 'Pequeñas cosas sobre mí', found: (count: number) => `Descubriste ${count} de 4 etapas ocultas.`, names: ['Anime', 'Juegos', 'Cine'], reward: 'Recompensa', open: 'Abrir recompensa', minimize: 'Minimizar descubrimientos', expand: 'Expandir descubrimientos' },
   en: { title: 'Little Things About Me', found: (count: number) => `You’ve discovered ${count} of 4 hidden discoveries.`, names: ['Anime', 'Games', 'Cinema'], reward: 'Reward', open: 'Open reward', minimize: 'Minimize discoveries', expand: 'Expand discoveries' },
   ja: { title: 'Little Things About Me', found: (count: number) => `4つのうち${count}つを発見しました。`, names: ['アニメ', 'ゲーム', '映画'], reward: 'Reward', open: '特典を開く', minimize: '発見一覧を折りたたむ', expand: '発見一覧を開く' },
 }

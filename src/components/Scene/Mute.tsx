@@ -5,6 +5,7 @@ import './mute.css'
 
 const labels = {
   'pt-BR': ['Silenciar todos os sons', 'Ativar sons'],
+  'es-419': ['Silenciar todos los sonidos', 'Activar el sonido'],
   en: ['Mute all sounds', 'Unmute'],
   ja: ['すべての音を消す', 'ミュートを解除'],
 }

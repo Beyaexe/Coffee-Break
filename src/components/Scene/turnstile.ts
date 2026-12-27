@@ -1,5 +1,15 @@
+import type { Locale } from './profile'
+
+// Turnstile usa códigos próprios para as variantes regionais.
+export function widgetLanguage(locale: Locale) {
+  if (locale === 'es-419') return 'es'
+  if (locale === 'pt-BR') return 'pt-br'
+  return locale
+}
+
 type Options = {
   sitekey: string
+  language: string
   action: string
   theme: 'dark'
   size: 'normal' | 'compact'

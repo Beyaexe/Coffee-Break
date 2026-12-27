@@ -331,17 +331,10 @@ export default function Experience({ onReady }: { onReady: (ready: boolean) => v
             {failed && diagnostic.length > 0 && (
               <details className="crash-log">
                 <summary>
-                  {locale === 'pt-BR' ? 'Diagnóstico' : locale === 'ja' ? '診断' : 'Diagnostics'} ·
-                  CB-04
+                  {t.diagnostic} · CB-04
                 </summary>
                 {view === 'gpu' && diagnostic[0].includes('webglcontextlost') && (
-                  <p>
-                    {locale === 'pt-BR'
-                      ? 'O navegador perdeu o contexto gráfico e não informou a causa.'
-                      : locale === 'ja'
-                        ? '描画コンテキストが失われました。原因は不明です。'
-                        : 'Graphics context lost. The browser did not report a cause.'}
-                  </p>
+                  <p>{t.contextLost}</p>
                 )}
                 {diagnostic.map((entry, i) => (
                   <pre key={i}>{entry}</pre>

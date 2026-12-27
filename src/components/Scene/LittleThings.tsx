@@ -5,6 +5,7 @@ import type { Story } from './littleThingsContent'
 
 const labels = {
   'pt-BR': ['Meu favorito', 'Nota pessoal'],
+  'es-419': ['Mi favorito', 'Nota personal'],
   en: ['My Favorite', 'Personal Note'],
   ja: ['一番のお気に入り', '個人的なメモ'],
 }

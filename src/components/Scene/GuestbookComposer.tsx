@@ -3,7 +3,7 @@ import type { Locale } from './profile'
 import { feedbackProps, holdFormFocus } from './formFeedback'
 import { guestbookCopy } from './guestbookCopy'
 import { GuestbookError, submitMessage, turnstileSiteKey, type Message } from './guestbookApi'
-import { loadTurnstile, type Turnstile } from './turnstile'
+import { loadTurnstile, widgetLanguage, type Turnstile } from './turnstile'
 import { guestbookPalette } from '../../../shared/guestbookPalette'
 
 const segmenter =
@@ -55,6 +55,7 @@ export default function GuestbookComposer({
   const t = guestbookCopy[locale]
   const hints = {
     'pt-BR': { shortenName: 'Encurte o nome para até 60 caracteres.', name: 'Nome de até 60 caracteres.', required: 'Preencha este campo com algo além de espaços.', shorten: 'Encurte a mensagem.' },
+    'es-419': { shortenName: 'Acorta el nombre a 60 caracteres o menos.', name: 'Nombre de hasta 60 caracteres.', required: 'Escribe algo más que espacios en este campo.', shorten: 'Acorta el mensaje.' },
     en: { shortenName: 'Shorten the name to 60 characters or fewer.', name: 'Name up to 60 characters.', required: 'Enter more than just spaces.', shorten: 'Shorten the message.' },
     ja: { shortenName: '名前を60文字以内に短くしてください。', name: '名前は60文字以内です。', required: '空白以外の文字を入力してください。', shorten: 'メッセージを短くしてください。' },
   }[locale]
@@ -138,6 +139,7 @@ export default function GuestbookComposer({
             watchVerification()
             const id = api.render(element!, {
               sitekey: turnstileSiteKey,
+              language: widgetLanguage(locale),
               action: 'guestbook_submit',
               theme: 'dark',
               size: nextSize,
@@ -215,7 +217,7 @@ export default function GuestbookComposer({
       window.clearTimeout(resizeTimer)
       removeWidget()
     }
-  }, [verificationAttempt])
+  }, [locale, verificationAttempt])
 
   useEffect(() => () => pending.current?.abort('guestbook_closed'), [])
 
