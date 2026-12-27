@@ -1,6 +1,6 @@
 # Coffee Break ☕
 
-[Visite o Coffee Break](https://coffee-break-ebon-nu.vercel.app/) · [Rodar localmente](#como-rodar) · [Configurar serviços](#configuração-dos-serviços)
+[Visite o Coffee Break](https://coffee-break-ebon-nu.vercel.app/) · [Rodar localmente](#como-rodar) · [Configurar serviços](#configuração-dos-serviços) · [Personalizar o currículo](#como-personalizar-o-currículo)
 
 Meu portfólio fica em uma cafeteria 3D. Modelei no Blender o lugar onde eu gostaria de fazer uma pausa para o café. O jornal na mesa conta minha trajetória profissional, os diplomas mostram minha formação e o computador reúne minhas habilidades.
 
@@ -164,6 +164,33 @@ Siga o [guia do Worker](worker/README.md) para configurar o D1, as origens permi
 Na Vercel, selecione a raiz do repositório, use `bun install --frozen-lockfile` para instalar, `bun run build` para compilar e `dist` como diretório de saída. Configure as variáveis públicas antes do build. Se usar a API, inclua a origem publicada em `ALLOWED_ORIGINS` e cadastre o hostname do site no Turnstile. A publicação do Worker é independente.
 
 Para mídia pública em produção, prefira um domínio próprio com cache e proteção contra abuso. Disponibilize apenas os objetos destinados à leitura pública.
+
+## Como personalizar o currículo
+
+Comece por **Sobre mim** e **Contato**. Com `bun run dev` em execução, salve as alterações e abra as duas seções pelo Menu. Confira também os botões no fim de **Sobre mim**, que usam os mesmos contatos.
+
+| O que você quer mudar | Arquivo | O que procurar |
+| --- | --- | --- |
+| Apresentação e contatos | [profile.ts](src/components/Scene/profile.ts) | Edite `contacts` para trocar LinkedIn, GitHub e e-mail. Em `copy`, atualize `About` e `contactIntro` nos três idiomas. |
+| Nome, cidade e habilidades | [Resume.tsx](src/components/Scene/Resume.tsx) | Procure pelo nome e pela cidade exibidos em **Contato**. Revise também as tecnologias e descrições de **Habilidades**. |
+| Experiência e formação | [timeline.ts](src/components/Scene/timeline.ts) | Atualize `Experience` e `Education`, incluindo datas, instituições e links. A função `tr` recebe os textos em português, inglês e japonês, nessa ordem. |
+| Projetos | [Projects.tsx](src/components/Scene/Projects.tsx) | Troque os títulos, anos, imagens, descrições, ferramentas, contribuições e links para os sites e repositórios. |
+| Histórias e recompensa | [littleThingsContent.ts](src/components/Scene/littleThingsContent.ts) e [Reward.tsx](src/components/Scene/Reward.tsx) | Personalize as três histórias e o convite que aparece ao concluir as descobertas. Revise o que você deseja oferecer antes de ativar o resgate. |
+| Título e ícone da aba | [index.html](index.html) e [favicon.svg](public/favicon.svg) | Edite `<title>` e substitua o ícone pelo seu. |
+| Cenário e rádio 3D | [public/models](public/models) | Para mudar apenas o currículo, mantenha os modelos. Se editar a cena, preserve os nomes dos objetos interativos e confira os perfis desktop, celular e recuperação. |
+
+### Antes de publicar sua versão
+
+- Confira os textos em português (`pt-BR`), inglês (`en`) e japonês (`ja`). Abra **Formação**, **Projetos** e **Contato** e teste cada link.
+- Revise as imagens, os arquivos para download e os links do README, inclusive o endereço da demonstração no topo.
+- Configure seus próprios serviços seguindo o [guia de configuração](#configuração-dos-serviços). O [arquivo de exemplo](.env.example) vem com os campos vazios. Se for usar apenas a cafeteria e o currículo, pode pular essa configuração.
+- Execute `bun run lint`, `bun run build` e `bun run preview`. Confira a versão final em uma janela estreita e outra larga.
+
+## Permissão de reutilização
+
+Autorizo você a copiar, modificar, redistribuir e publicar o código, os modelos 3D, as imagens e os textos de minha autoria deste repositório, inclusive para criar e publicar seu próprio currículo ou portfólio 3D.
+
+Substitua meus dados pessoais, experiências e contatos pelos seus ao apresentar seu currículo. Os materiais de terceiros, como bibliotecas, marcas, músicas e capas de álbuns, seguem as permissões dos respectivos titulares.
 
 ## Como foi feito
 
