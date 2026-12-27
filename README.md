@@ -1,6 +1,6 @@
 # Coffee Break ☕
 
-[Visite o Coffee Break](https://coffee-break-ebon-nu.vercel.app/)
+[Visite o Coffee Break](https://coffee-break-ebon-nu.vercel.app/) · [Rodar localmente](#como-rodar) · [Configurar serviços](#configuração-dos-serviços)
 
 Meu portfólio fica em uma cafeteria 3D. Modelei no Blender o lugar onde eu gostaria de fazer uma pausa para o café. O jornal na mesa conta minha trajetória profissional, os diplomas mostram minha formação e o computador reúne minhas habilidades.
 
@@ -23,7 +23,7 @@ Procure o **rádio na mesa redonda perto da estante**, ao lado da xícara e do v
 - Feche o painel e continue explorando ou lendo o currículo com a música de fundo.
 - Use o **alto-falante** para silenciar tudo sem perder o andamento da faixa. Para parar no ponto atual, use a pausa da rádio.
 
-A música tenta começar quando a cafeteria fica pronta. Se o navegador pedir uma interação, toque na cena ou use o botão de reprodução. Você também pode consultar a [playlist original](https://music.youtube.com/playlist?list=PLYcMfEx1O5bCqQrbSKg396YgjFjIVRl0D).
+Com a mídia configurada, a música tenta começar quando a cafeteria fica pronta. Se o navegador pedir uma interação, toque na cena ou use o botão de reprodução. Você também pode consultar a [playlist original](https://music.youtube.com/playlist?list=PLYcMfEx1O5bCqQrbSKg396YgjFjIVRl0D).
 
 ## Onde encontrar cada seção
 
@@ -35,7 +35,7 @@ A música tenta começar quando a cafeteria fica pronta. Se o navegador pedir um
 | Habilidades | Monitor na escrivaninha |
 | Idiomas | Livros na estante |
 | Contato | Terminal e caixa registradora |
-| Projetos | Mural com sete fotos. Por enquanto, a câmera aproxima o mural sem abrir uma seção de texto. |
+| Projetos | Mural de fotos com descrições, tecnologias e links para os projetos |
 | Guestbook | Caixa de cartões na mesa pequena próxima à entrada |
 
 Em **Formação**, você também pode praticar japonês com o Yo!, consultar o código do CeuEscuro.UI e assistir ao meu curta em 3D.
@@ -78,16 +78,24 @@ Se a navegação estiver pesada, ative **Econômico** no Menu. Ele reduz a resol
 
 ## Como rodar
 
-Uso o Bun. Na pasta do projeto, execute
+Para explorar a cafeteria, abrir o currículo e trocar de idioma, basta instalar o frontend. Os [modelos 3D](public/models) e os mapas de iluminação já estão no repositório. Você pode começar sem Blender, conta na Cloudflare ou arquivo de ambiente.
+
+Use Git, [Node.js](https://nodejs.org/) e [Bun](https://bun.sh/). O projeto foi testado com Node.js 24.18.0 e Bun 1.4.3. O Bun instala as dependências e executa os scripts. O Node.js executa as ferramentas de desenvolvimento.
 
 ```sh
-bun install
+git clone https://github.com/Beyaexe/Coffee-Break.git
+cd Coffee-Break
+bun install --frozen-lockfile
 bun run dev
 ```
 
-Abra o endereço indicado pelo Vite, geralmente [localhost:5173](http://localhost:5173). A cafeteria precisa de WebGL 2 e aceleração gráfica. Se o 3D falhar ao iniciar, o currículo continua acessível pelo Menu.
+Abra a URL que o Vite mostrar no terminal, normalmente [http://localhost:5173](http://localhost:5173). Espere a cena aparecer e abra **Menu → Projetos**. Você deve ver Yo!, Campo Minado e Connect Student. Use **Esc** para fechar e **Menu → Vista geral** para voltar ao enquadramento inicial. Encerre o servidor com **Ctrl+C**.
 
-Para conferir a versão de produção localmente, execute
+O 3D requer um navegador com WebGL 2 e aceleração gráfica. Se a inicialização gráfica falhar, abra o currículo pelo **Menu**. Sem os serviços opcionais, a rádio fica sem áudio, o Guestbook indica indisponibilidade e o resgate online fica inativo.
+
+### Conferir o build
+
+Na raiz do repositório, execute os comandos abaixo em ordem. O build verifica os tipos do frontend e gera os arquivos estáticos em `dist/`. O preview serve o último build em um endereço local, geralmente [http://localhost:4173](http://localhost:4173).
 
 ```sh
 bun run lint
@@ -95,18 +103,67 @@ bun run build
 bun run preview
 ```
 
-Para testar pelo celular, conecte o computador e o aparelho à mesma rede privada. Depois do build, rode `bun run preview --host 0.0.0.0` e abra no celular o endereço de rede indicado pelo Vite. Use apenas uma rede de confiança e encerre o servidor com Ctrl+C ao terminar. O endereço localhost no celular aponta para o próprio aparelho.
+### Testar no celular
+
+Para uma primeira conferência, abra o modo de dispositivo nas ferramentas de desenvolvedor do navegador. Em um celular físico, use a [versão publicada](https://coffee-break-ebon-nu.vercel.app/) ou uma instalação própria com HTTPS confiável. O aplicativo chama `crypto.randomUUID()` ao iniciar. Um endereço HTTP com o IP do computador na rede local pode deixar essa função indisponível e impedir a abertura da página. No celular, `localhost` aponta para o próprio aparelho.
 
 ## Configuração dos serviços
 
-Copie o arquivo `.env.example` para `.env.local` e preencha os valores da sua instalação. O arquivo local é ignorado pelo Git.
+Para ativar uma integração, copie [.env.example](.env.example) para `.env.local` na raiz do projeto. Preencha apenas os campos que vai usar. O Git ignora o arquivo local. Reinicie o Vite após editar as variáveis. Para o preview ou a publicação, gere um novo build.
 
-- `VITE_RADIO_BASE` — URL HTTPS pública do seu bucket de mídia (ou servidor HTTP local durante desenvolvimento). Mantenha o catálogo em `src/components/Scene/playlist.json` com caminhos relativos e disponibilize os respectivos arquivos em `tracks/`, `covers/`, `sounds/ambience/` e `sounds/effects/`. A cena e o currículo funcionam mesmo sem mídia configurada.
-- `VITE_GUESTBOOK_API_URL` e `VITE_TURNSTILE_SITE_KEY` — URL HTTPS completa do Worker compartilhado pelo Guestbook e pela recompensa, e site key pública do Turnstile. Consulte [a instalação do Worker](worker/README.md).
+| Variável do frontend | Valor esperado | O que habilita |
+| --- | --- | --- |
+| `VITE_RADIO_BASE` | URL da pasta pública de mídia, como `https://media.example.com/` | Rádio e sons ambientes |
+| `VITE_GUESTBOOK_API_URL` | URL base do Worker, sem `/messages` | Leitura do Guestbook e comunicação com a API de descobertas |
+| `VITE_TURNSTILE_SITE_KEY` | Chave pública do widget Turnstile correspondente ao Worker | Verificação dos formulários de mensagem e resgate |
 
-Ao publicar na Vercel, configure os valores equivalentes nas variáveis de ambiente do projeto e execute um novo build. Todas as variáveis `VITE_` são públicas no código entregue ao navegador. Nunca coloque tokens de acesso, chaves R2 privadas ou o segredo Turnstile nesses campos. As credenciais privadas ficam nos secrets do Worker.
+O frontend aceita HTTPS e, durante `bun run dev`, HTTP em `localhost`, `127.0.0.1` ou `[::1]`. Use URLs sem credenciais, parâmetros de consulta ou fragmentos. O build de produção exige HTTPS para essas duas URLs, inclusive ao usar `bun run preview`.
 
-Para uso público em produção, prefira um domínio de mídia próprio no Cloudflare, com cache e proteção contra abuso; mantenha apenas objetos destinados à leitura pública no bucket. O endereço público de mídia é acessível ao navegador e não deve servir como credencial.
+**Tudo que começa com `VITE_` fica visível no navegador.** Guarde a chave secreta do Turnstile e os tokens privados em `worker/.dev.vars` no desenvolvimento e nos secrets do Worker em produção.
+
+### Rádio e ambiente
+
+O repositório inclui o [catálogo](src/components/Scene/playlist.json). Hospede os arquivos de mídia que você tem autorização para distribuir em um servidor acessível pelo navegador. Os campos `src` e `cover` são relativos a `VITE_RADIO_BASE`. Por exemplo, a primeira entrada usa `tracks/001.m4a` e `covers/001.webp`. Para usar seu próprio acervo, ajuste os caminhos e metadados do catálogo e refaça o build.
+
+Os sons da cena seguem os nomes de [ambience.ts](src/components/Scene/ambience.ts), como `sounds/ambience/wall-clock-soft.m4a` e `sounds/effects/` com o mesmo sufixo `-soft.m4a`. Confira se o servidor permite a leitura pela origem do site e aceita requisições de intervalo para avançar na faixa.
+
+### Guestbook local em modo de leitura
+
+O [Worker](worker/README.md) tem dependências e banco próprios. Para testar o mural vazio, mantenha o frontend em um terminal e abra outro na raiz do repositório. O Wrangler aplica as migrações em um D1 local e mantém os envios desativados por padrão.
+
+```sh
+cd worker
+bun install --frozen-lockfile
+bunx wrangler d1 migrations apply DB --local
+bun run dev
+```
+
+Abra [http://localhost:8787/messages](http://localhost:8787/messages) e confira se a resposta contém `messages` e `nextCursor`. Se o Wrangler indicar outra porta, ajuste a URL. No `.env.local` da raiz, defina a base da API e reinicie apenas o frontend.
+
+```dotenv
+VITE_GUESTBOOK_API_URL=http://localhost:8787
+```
+
+Abra **Menu → Guestbook**. Em um banco recém-criado, a lista estará vazia. Se a API responder no navegador e o mural exibir erro 403, confira se `ALLOWED_ORIGINS` no Worker contém a origem exata do frontend, incluindo protocolo e porta. O padrão é `http://localhost:5173`. Se precisar ajustar a origem localmente, copie [worker/.dev.vars.example](worker/.dev.vars.example) para `worker/.dev.vars`, edite o valor e reinicie o Worker.
+
+Para verificar os tipos e executar os testes locais da API, use um terminal em `worker/` com as dependências instaladas.
+
+```sh
+bun run typecheck
+bun test
+```
+
+### Envios, moderação e recompensa
+
+Para receber mensagens, configure o Turnstile no frontend e no Worker e ative `GUESTBOOK_WRITES=enabled` no Worker. As mensagens aguardam aprovação no painel protegido pelo Cloudflare Access. A recompensa também precisa de `REWARD_NOTIFICATION_TOKEN` privado para registrar o progresso remoto e aceitar pedidos.
+
+Siga o [guia do Worker](worker/README.md) para configurar o D1, as origens permitidas, o Turnstile e o painel. A [integração com Google Apps Script](worker/integrations/google-apps-script/README.md) envia os avisos de moderação e entrega os pedidos privados por e-mail.
+
+### Publicar o frontend
+
+Na Vercel, selecione a raiz do repositório, use `bun install --frozen-lockfile` para instalar, `bun run build` para compilar e `dist` como diretório de saída. Configure as variáveis públicas antes do build. Se usar a API, inclua a origem publicada em `ALLOWED_ORIGINS` e cadastre o hostname do site no Turnstile. A publicação do Worker é independente.
+
+Para mídia pública em produção, prefira um domínio próprio com cache e proteção contra abuso. Disponibilize apenas os objetos destinados à leitura pública.
 
 ## Como foi feito
 

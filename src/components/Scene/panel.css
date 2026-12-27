@@ -67,7 +67,7 @@ dialog.reader {
 
 .reader footer {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding-top: 16px;
 }
@@ -86,12 +86,6 @@ dialog.reader {
 .reader a:focus-visible {
   background: #ffdbad;
   color: #35251e;
-}
-
-@media (max-width: 940px) {
-  .reader footer {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 @media (orientation: portrait), (max-width: 709px) {

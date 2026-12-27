@@ -2,7 +2,6 @@ export const contacts = {
   LinkedIn: 'https://linkedin.com/in/jonatas-bahia/',
   GitHub: 'https://github.com/Beyaexe',
   Email: 'mailto:jonatas109620@gmail.com',
-  WhatsApp: 'https://wa.me/5511950489282',
 }
 export const ids = [
   'About',
@@ -37,6 +36,7 @@ export const copy = {
     overview: 'Vista geral',
     eco: 'Econômico',
     language: 'Idioma da interface',
+    contactIntro: 'Sinta-se à vontade para entrar em contato comigo por um destes canais:',
     email: 'E-mail',
     canvas: 'Cafeteria 3D. Arraste para explorar ou use o Menu.',
     retry: 'Tentar de novo',
@@ -78,6 +78,7 @@ Se você chegou até aqui, fique à vontade para entrar em contato! Será um pra
     overview: 'Overview',
     eco: 'Power saver',
     language: 'Interface language',
+    contactIntro: 'Feel free to reach out through any of these channels:',
     email: 'Email',
     canvas: '3D coffee shop. Drag to explore or use the menu.',
     retry: 'Try again',
@@ -119,6 +120,7 @@ If you’ve made it this far, feel free to get in touch! I’d love to exchange 
     overview: '全体を見る',
     eco: '省電力',
     language: '表示言語',
+    contactIntro: '以下のいずれかの方法で、お気軽にご連絡ください。',
     email: 'メール',
     canvas: '3Dのカフェです。ドラッグして見回すか、メニューをお使いください。',
     retry: '再試行',

@@ -76,6 +76,10 @@ export function adminPage() {
         padding: 16px;
         margin: 12px 0;
       }
+      article h2,
+      article summary {
+        overflow-wrap: anywhere;
+      }
       .meta {
         font-size: 0.85rem;
         color: #69594d;

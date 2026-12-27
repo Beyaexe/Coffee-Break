@@ -199,7 +199,6 @@ export default function Resume({ page, locale }: { page: string; locale: Locale 
       </article>
     )
 
-  const paragraphs = t.About.split('\n\n')
   const contact = page === 'Contact'
 
   return (
@@ -209,10 +208,10 @@ export default function Resume({ page, locale }: { page: string; locale: Locale 
           <>
             <h2>Jonatas Bahia</h2>
             <p>São Paulo, SP · {['Brasil', 'Brazil', 'ブラジル'][i]}</p>
-            <p>{paragraphs.at(-1)}</p>
+            <p>{t.contactIntro}</p>
           </>
         ) : (
-          paragraphs.map((p, j) => <p key={j}>{p}</p>)
+          t.About.split('\n\n').map((p, j) => <p key={j}>{p}</p>)
         )}
       </article>
       <footer className={contact ? 'channels' : ''} aria-label={t.labels[6]}>
@@ -221,11 +220,7 @@ export default function Resume({ page, locale }: { page: string; locale: Locale 
             {key === 'Email' ? t.email : key}
             {contact && (
               <span>
-                {key === 'WhatsApp'
-                  ? url
-                      .replace('https://wa.me/', '')
-                      .replace(/(\d{2})(\d{2})(\d{5})(\d{4})/, '+$1 $2 $3-$4')
-                  : url.replace(/^(mailto:|https:\/\/)/, '').replace(/\/$/, '')}
+                {url.replace(/^(mailto:|https:\/\/)/, '').replace(/\/$/, '')}
               </span>
             )}
           </a>
